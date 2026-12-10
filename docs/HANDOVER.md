@@ -3,6 +3,7 @@
 Team RUET_AHS · Byte City AI Hackathon · Mission 01
 
 - [GitHub repository](https://github.com/asifff113/night-watch) · start on `main`.
+- [Verified deployment tag](https://github.com/asifff113/night-watch/tree/submission) · commit `f4265caab529c6b662ad332223259a8d2ffdd085`.
 - [Live API health check](https://night-watch-ruet-ahs.onrender.com/health) · base URL for the form is `https://night-watch-ruet-ahs.onrender.com`.
 - [Submission form](https://docs.google.com/forms/d/e/1FAIpQLSedM6xNr6XkC3lNcCoXlHx9XqOdeyBBOaUbdXGGo4gqprLf5g/viewform).
 - All times are Bangladesh time. Team target is **9:00 PM on 10 Dec 2026**. The form locks at **10:00 PM**.
@@ -39,25 +40,27 @@ The replay grader exits 1 when a check differs and prints the expected value, ac
 
 ## Verify the deployed revision
 
-Pushing `main` can trigger a Render deploy while Auto-Deploy is on. In Render, check that the latest deployment became **Live**. The API also reports the deployed Git hash in the `X-Night-Watch-Commit` header on `GET /health`.
+Render tracks `main` for automatic deploys. The deployed source is identified by the `submission` tag. Documentation updates on `main` can use `[skip render]`, so the current branch head can differ from the live commit. The API reports the deployed Git hash in the `X-Night-Watch-Commit` header on `GET /health`. [Render deployment controls](https://render.com/docs/deploys#skipping-an-auto-deploy)
 
 ```powershell
-git fetch origin
-git rev-parse origin/main
+git ls-remote origin 'refs/tags/submission^{}'
 $live = 'https://night-watch-ruet-ahs.onrender.com'
 curl.exe -fsS -i "$live/health"
 python grader/play.py --url $live --night0
 python grader/play.py --url $live --nights 20 --seed 1
 ```
 
-Expect HTTP 200 and body `{"status":"ok"}`. The header should match the commit you intend to submit. Render uses one in-memory process for the service. A redeploy clears active nights.
+Expect HTTP 200 and body `{"status":"ok"}`. The header should match the commit printed for `refs/tags/submission^{}`. Night Watch stores active nights in memory. A redeploy clears that state.
 
 ## Submission and freeze
 
-1. Before 10:00 PM, verify the final GitHub commit, its live Render revision, and the official sample replay. Check [TASKS.md](TASKS.md) for the verification record.
-2. After verification, the Render owner should open **Settings → Auto-Deploy → Off** and check the deployed commit remains live.
-3. Use the `submission` tag as the GitHub pointer to the verified deployed commit. Check it with `git ls-remote origin refs/tags/submission`. Give the full commit hash with the repository URL if the form provides a field for it.
-4. Before 10:00 PM, the registered teammate with the Reference ID should sign into Google and submit `RUET_AHS`, the public HTTPS base URL, the GitHub repository, and the explanation video link if available. Save the form receipt. The problem statement uses the video as a tiebreak.
-5. The rulebook calls for organizer access after the deadline. Use the prior team plan to make the repo public after 10:00 PM, or arrange access for the official organizer account. Keep the API online and unchanged through **14 Dec at 10:00 PM**. The problem statement prohibits commits and redeploys after the submission lock.
+1. The `submission` tag already points to the verified live commit. The official sample passed all 40 checks. See [TASKS.md](TASKS.md) for the additional replay results.
+2. Auto-Deploy is useful while the team is still deploying fixes. Once the chosen build is live and the team is ready to freeze, switching **Settings → Auto-Deploy → Off** is an optional safeguard against accidental redeploys. The live build keeps running. If Auto-Deploy stays on, leave `main` untouched during the freeze and avoid manual deploys. Keep the API online and unchanged through **14 Dec at 10:00 PM**. The problem statement prohibits commits and redeploys after the 10:00 PM submission lock. [Night Watch dashboard](https://dashboard.render.com/web/srv-dcdapnbl550s73cqseh0) · [Render Auto-Deploy](https://render.com/docs/deploys#configuring-auto-deploys)
+3. Before 10:00 PM, the registered teammate with the Reference ID should sign into Google and submit `RUET_AHS`, the public HTTPS base URL, the GitHub repository, and the explanation video link if available. Give the full deployed commit hash if the form provides a field for it. Save the form receipt. The problem statement uses the video as a tiebreak.
+4. Arrange official organizer access for judging. A GitHub collaborator on a personal repository can push code, while collaborator invitations and visibility are controlled by the owner. If the owner will be away, coordinate access with the official organizer account before handing off. [GitHub personal repository permissions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)
+
+## Render access for the teammate
+
+The service continues to run in the current owner's Render workspace. The teammate can use the public API and GitHub independently. If they need dashboard access to the same service, the owner can invite them as a Developer on a Pro workspace or higher. Render services stay in the workspace where they were created. Keep the existing service and URL for judging. [Render workspace roles](https://render.com/docs/team-members) · [Render service transfers](https://render.com/docs/faq#can-i-transfer-existing-services-from-one-workspace-to-another)
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) for the code layout and [AUDIT.md](AUDIT.md) for spec details.

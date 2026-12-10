@@ -9,6 +9,8 @@ Night Watch is a real-time fraud-rule API for a fictional bank. It reads the ban
 
 **Handover and submission checklist:** [docs/HANDOVER.md](docs/HANDOVER.md).
 
+**Verified deployed source:** the [`submission` tag](https://github.com/asifff113/night-watch/tree/submission). See [the verification record](docs/TASKS.md).
+
 ## Run and test from a clean checkout
 
 You need Node.js 20 or newer. There is nothing to install: the project has no npm dependencies.

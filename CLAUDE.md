@@ -14,7 +14,7 @@ A stateful fraud-rule API for the RUET CSE Fest 2K27 AI Hackathon, Mission 01 (o
 ## Hard rules
 - **10 Dec 2026, 10:00 PM Bangladesh time: everything freezes.** No commits and no redeploys after that until
   14 Dec, 10:00 PM. Changing the deployment after the deadline scores zero.
-- The repo stays **private until 10:00 PM**, then becomes public.
+- Arrange public or official organizer access for judging. See `docs/HANDOVER.md` for the owner's checklist.
 - Only the two registered team members and AI assistants may work on this. List every AI tool in `README.md`.
 - No code written before 6:00 PM on 10 Dec, and nothing copied from older projects.
 - API keys live in environment variables only. Never commit one.
