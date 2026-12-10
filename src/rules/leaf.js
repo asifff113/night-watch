@@ -307,6 +307,13 @@ function whereFlags(st, types) {
     return flags;
   }
   if (types.includes('LOGIN')) {
+    // table style: "logins whose success is false"
+    const sm = /\b(?:whose|with)\s+(?:the\s+)?success\s+(?:is|equals?|being)\s+(true|false)\b/.exec(t);
+    if (sm) {
+      take(st, /\b(?:whose|with)\s+(?:the\s+)?success\s+(?:is|equals?|being)\s+(?:true|false)\b/);
+      flags.where = sm[1] === 'false' ? 'failed' : 'success';
+      return flags;
+    }
     if (/\bfail(?:ed|ure|ures|s|ing)?\b|\bunsuccessful\b|\bnot successful\b|\bdid not work\b/.test(t)) flags.where = 'failed';
     else if (/\bsuccessful(?:ly)?\b|\bsucceeded\b|\bworked\b/.test(t)) flags.where = 'success';
   }

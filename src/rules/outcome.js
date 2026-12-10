@@ -22,7 +22,7 @@ const STOP_TRUE_2 = new RegExp(
 );
 const STOP_FALSE = new RegExp(
   GLUE +
-    String.raw`\b(?:(?:keep|continue|carry on|go on|proceed|carry)\s+(?:on\s+)?(?:with\s+)?(?:checking|evaluating|looking at|running|to check|to evaluate|the rest|the remaining|the other|the further|the later)|(?:still|also)\s+(?:check|evaluate|run|apply)\b|let the (?:rest|remaining|other|later|further) (?:rules? )?(?:run|apply|be checked))${RULE_WORDS}(?:\s+as well)?`,
+    String.raw`\b(?:(?:keep|continue|carry on|go on|proceed|carry)\s+(?:on\s+)?(?:with\s+)?(?:checking|evaluating|looking at|running|to check|to evaluate|the rest|the remaining|the other|the further|the later)|(?:still|also)\s+(?:check|evaluate|run|apply)\b|let(?:s)? (?:the )?(?:rest|remaining|other|later|further|next) (?:rules? )?(?:run|apply|continue|be checked))${RULE_WORDS}(?:\s+as well)?`,
   'g',
 );
 
@@ -109,7 +109,7 @@ function cutDecision(s) {
 }
 
 const LEAD = String.raw`(?:if|when|whenever|once|as soon as|in case|provided(?: that)?|where|every time|each time|in the event that|assuming|given that|so long as|on condition that|then|so|and|that|should|do (?:this|so|that|it)|apply (?:this|it)(?: rule)? (?:if|when)|this (?:rule )?(?:applies|happens|fires|matches) (?:if|when)|it is true that|it is true|if it is true that)`;
-const TAIL = String.raw`(?:then|so|and|(?:that|this|it) matches|once matched|if it matches|in that case|in this case|that matches|once that matches|once this matches|once it matches|when that matches|when this matches|if so|on a match|when that happens|when this happens|if all this holds|if that holds|when it matches|should it match|in either case|too|as well)`;
+const TAIL = String.raw`(?:then|so|and|after that|after this|afterwards|(?:that|this|it) matches|once matched|if it matches|in that case|in this case|that matches|once that matches|once this matches|once it matches|when that matches|when this matches|if so|on a match|when that happens|when this happens|if all this holds|if that holds|when it matches|should it match|in either case|too|as well)`;
 
 export function cleanGlue(s) {
   let prev;

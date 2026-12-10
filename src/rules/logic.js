@@ -66,6 +66,12 @@ function tidyForLogic(s, markerCtx) {
   // "city or district" is one thing
   t = t.replace(/\b(city|town|place|location|area)\s+or\s+(district|city|area|place|location)\b/g, '$1 $2');
 
+  // a window set off by commas: "..., in the last 90 minutes, total at least 1000"
+  t = t.replace(
+    /\s*,\s*((?:in|within|over|during|throughout)\s+the\s+(?:(?:last|past|previous|preceding)\s+)?\d+\s*(?:minutes?|mins?|hours?)(?:\s+(?:before|prior to)\s+(?:this|the current)\s+\w+)?)\s*,/g,
+    ' $1 ',
+  );
+
   // percentage explanations
   t = t.replace(/[,]?\s*using at least 1 \w+ as the denominator(?:\s*,(?=\s*(?:is|are|equals?)\b))?/g, ' ');
   t = t.replace(/(?:[,]?\s*and)?[,]?\s*round(?:ing|ed)?\s+(?:the\s+)?(?:percentage\s+)?down\b(?:\s*,(?=\s*(?:is|are|equals?)\b))?/g, ' ');
