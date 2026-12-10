@@ -111,13 +111,21 @@ Tick a box only after you saw it with your own eyes.
   Keep the service running. If it goes down, ask the repo owner to restart it in Render without
   changing any setting or code. This is our reading of the rules. The organisers did not confirm it.
 
-## 6. State when this file was written (19:40, 10 Dec)
+## 6. Where things stand (20:08, 10 Dec)
 
-This may be old. TASKS.md is the live board and wins.
+- Live address: https://night-watch-ruet-ahs.onrender.com (Render, free plan; every push to `main` deploys).
+- `main` holds the first complete version: server, bank engine, English rule reader, Gemini backup and our own test
+  grader. 152 tests pass, and the official sample night scores 100/100 on a local server.
+- **The weak spot is rule wording the reader has never seen: 102 of 140 right.** It affects up to 44 marks, so work on
+  it first. Scores on sentences it was trained on are always too high; measure with fresh ones.
+  - Score it: `node tests/rules/score.mjs tests/wording/<file>.json` (sentences written by several AI models).
+  - Branch `feat/rules-b` may hold a newer reader. Merge it only if `npm test` passes and the scores went up.
+- Branch `feat/integration` may hold newer server and engine fixes. Ignore `feat/rules`, an older and weaker reader.
+- Decided: when several rules match, the strictest decision wins. Two other AI models also found this most likely.
 
-- `main` had one commit: the project skeleton. The server in `src/server/index.js` was a placeholder
-  that only answers `GET /health`. `POST /decide` did not exist yet.
-- Six branches were being built: `feat/server`, `feat/engine`, `feat/rules`, `feat/gemini`,
-  `feat/grader`, `feat/docs`. None was merged and none was on origin yet.
-- The live Render service was not checked by the author of this file. Treat it as untested until the
-  lead has called the live `/health`.
+Still to do, in order:
+1. Improve and merge the rule reader.
+2. Test the live address: `python grader/play.py --url https://night-watch-ruet-ahs.onrender.com --nights 20 --seed 1`
+   (and once with `--night0`).
+3. Repo owner, optional: add `GEMINI_API_KEY` in Render under Environment. The free key allows few calls a minute.
+4. Follow the checklist in section 5.

@@ -1,0 +1,1398 @@
+﻿Ran list all files in workspace
+Analyzed hydrogen.json:L1-800
+Analyzed astra.json:L1-42
+Analyzed astra.json:L42
+Analyzed README.md:L1-104
+Analyzed hydrogen.json:L801-1220
+Analyzed TASKS.md:L1-29
+Analyzed keywords.js:L1-142
+Analyzed ARCHITECTURE.md:L1-84
+
+[
+  {
+    "text": "Decline it as mule activity and freeze the account whenever three conditions are met: at least 4 distinct sending accounts made earlier transfers to the same payee account in the 60 minutes before this event, excluding this event; it is not the case that less than 6 distinct sending accounts made earlier transfers to the same payee account in the 60 minutes before this event, counting this event too if it qualifies; and more than 2 distinct sending accounts made earlier transfers to the same payee account in the 15 minutes before this event, counting this event too if it qualifies. Once matched, don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "f.payers_60m",
+          "op": "gte",
+          "value": 4
+        },
+        {
+          "not": {
+            "fact": "f.senders_to_cp_60m",
+            "op": "lt",
+            "value": 6
+          }
+        },
+        {
+          "fact": "f.senders_15m",
+          "op": "gt",
+          "value": 2
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": true
+    },
+    "stop": true
+  },
+  {
+    "text": "Hold it for the analysts as mule activity when both of these are met: first, counting this event too if it qualifies, this account's earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 30 minutes before this event have amounts summing to 80000 Taka or more; second, either this account's earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 30 minutes before this event (excluding this event) have amounts summing to less than 25000 Taka, or it is not the case that this account's earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 15 minutes before this event (excluding this event) have amounts summing to 10000 Taka or less. On a match, keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "f.out_sum_30m_inc",
+          "op": "gte",
+          "value": 80000
+        },
+        {
+          "any": [
+            {
+              "fact": "f.out_sum_30m",
+              "op": "lt",
+              "value": 25000
+            },
+            {
+              "not": {
+                "fact": "f.out_sum_15m",
+                "op": "lte",
+                "value": 10000
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "MULE_ACTIVITY",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "Suppose both of these apply: in the 90 minutes before this event, counting this event too if it qualifies, earlier MFS cash-outs from the same account involved 2 or more distinct MFS agents; and it is not the case that both the count of earlier MFS cash-outs from the same account in the 10 minutes before this event (excluding this event) equals 0 and the count of earlier MFS cash-outs by the same customer in the 60 minutes before this event (excluding this event) is 1 or less. If so, decline it as mule activity and don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "f.agents_90m",
+          "op": "gte",
+          "value": 2
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "fact": "f.cashouts_10m",
+                "op": "eq",
+                "value": 0
+              },
+              {
+                "fact": "f.cash_count_60m",
+                "op": "lte",
+                "value": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Either both this same device saw 4 or more earlier failed logins in the 30 minutes before this event (excluding this event) and this same customer saw 1 or less earlier failed login in the 30 minutes before this event (excluding this event), or both this same customer saw 2 or more earlier failed logins in the 20 minutes before this event (excluding this event) and it is not the case that this same customer saw less than 3 earlier failed logins in the 25 minutes before this event (excluding this event). Whenever either branch holds, hold it for the analysts as an account takeover, and don't check any further rules.",
+    "when": {
+      "any": [
+        {
+          "all": [
+            {
+              "fact": "f.dev_fail_30m",
+              "op": "gte",
+              "value": 4
+            },
+            {
+              "fact": "f.failed_logins_30m",
+              "op": "lte",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "fact": "f.failed_logins_20m",
+              "op": "gte",
+              "value": 2
+            },
+            {
+              "not": {
+                "fact": "f.failed_25m",
+                "op": "lt",
+                "value": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Decline it as an account takeover and freeze the account whenever both of these hold: first, the same customer used 2 or more distinct devices across earlier logins in the 60 minutes before this event (excluding this event); second, either more than 2 distinct customers appeared across earlier logins or transfers on the same device in the 60 minutes before this event (excluding this event), or both the same device recorded at least 1 earlier transfer or MFS cash-out whose amount is at least 10000 Taka in the 60 minutes before this event (excluding this event) and the amounts on earlier transfers or logins by the same customer in the 60 minutes before this event (excluding this event) sum to 50000 Taka or more. Once that matches, don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "f.devices_60m",
+          "op": "gte",
+          "value": 2
+        },
+        {
+          "any": [
+            {
+              "fact": "f.dev_people_60m",
+              "op": "gt",
+              "value": 2
+            },
+            {
+              "all": [
+                {
+                  "fact": "f.dev_big_60m",
+                  "op": "gte",
+                  "value": 1
+                },
+                {
+                  "fact": "f.cust_amt_60m",
+                  "op": "gte",
+                  "value": 50000
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": true
+    },
+    "stop": true
+  },
+  {
+    "text": "Should two conditions hold together: first, either earlier card payments using the same card in the 5 minutes before this event (excluding this event) have a count of 2 or more, or earlier card payments using the same card whose amount is no more than 100 Taka in the 10 minutes before this event (excluding this event) have a count of more than 1; second, either earlier card payments using the same card in the 10 minutes before this event (excluding this event) have a count of 3 or more, or both earlier card payments using the same card in the 15 minutes before this event (excluding this event) have a count of 4 or more and it is not the case that earlier card payments using the same card in the 30 minutes before this event (excluding this event) have a count of less than 5—decline it as card testing and freeze the account, and keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "any": [
+            {
+              "fact": "f.card_cnt_5m",
+              "op": "gte",
+              "value": 2
+            },
+            {
+              "fact": "f.small_card_10m",
+              "op": "gt",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "fact": "f.card_count_10m",
+              "op": "gte",
+              "value": 3
+            },
+            {
+              "all": [
+                {
+                  "fact": "f.card_txn_15m",
+                  "op": "gte",
+                  "value": 4
+                },
+                {
+                  "not": {
+                    "fact": "f.card_30m",
+                    "op": "lt",
+                    "value": 5
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "CARD_TESTING",
+      "freeze": true
+    },
+    "stop": false
+  },
+  {
+    "text": "Hold it for the analysts as card testing when two conditions are met: first, it is not the case that the largest amount among earlier card payments on the same card in the 30 minutes before this event (excluding this event) is missing or null; second, either the largest amount among earlier card payments on the same card in the 30 minutes before this event (excluding this event) is 150 Taka or less, or both the largest amount among earlier card payments on the same card in the 120 minutes before this event (counting this event too if it qualifies) is more than 5000 Taka and the card was used at a point of sale. On a match, don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "not": {
+            "fact": "f.card_max_30m",
+            "op": "is_missing",
+            "value": null
+          }
+        },
+        {
+          "any": [
+            {
+              "fact": "f.card_max_30m",
+              "op": "lte",
+              "value": 150
+            },
+            {
+              "all": [
+                {
+                  "fact": "f.card_max_120m",
+                  "op": "gt",
+                  "value": 5000
+                },
+                {
+                  "fact": "event.entry_mode",
+                  "op": "eq",
+                  "value": "POS"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "CARD_TESTING",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Provided all three of these hold: first, either the same account made 2 or more earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 10 minutes before this event (excluding this event) or the same account made 3 or more earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 15 minutes before this event (excluding this event); second, either the same account made more than 3 earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 20 minutes before this event (excluding this event) or the same account made 5 or more earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 25 minutes before this event (excluding this event); and third, it is not the case that both the same account made less than 6 earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 30 minutes before this event (excluding this event) and the same account made 7 or less earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 60 minutes before this event (excluding this event)—decline it as mule activity and don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "any": [
+            {
+              "fact": "f.out_count_10m",
+              "op": "gte",
+              "value": 2
+            },
+            {
+              "fact": "f.out_count_15m",
+              "op": "gte",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "fact": "f.out_count_20m",
+              "op": "gt",
+              "value": 3
+            },
+            {
+              "fact": "f.out_count_25m",
+              "op": "gte",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "fact": "f.out_count_30m",
+                "op": "lt",
+                "value": 6
+              },
+              {
+                "fact": "f.out_cnt_60m",
+                "op": "lte",
+                "value": 7
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Decline it as a dormant reactivation and freeze the account whenever all three of these are met: first, amounts on earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 90 minutes before this event (excluding this event) sum to more than 200000 Taka; second, either amounts on earlier transfers from the same account whose payee's first-paid date is missing or null in the 90 minutes before this event (excluding this event) sum to at least 75000 Taka, or the largest amount among earlier transfers from the same account in the 60 minutes before this event (excluding this event) is 60000 Taka or more; third, it is not the case that either amounts on earlier outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 60 minutes before this event (excluding this event) sum to less than 50000 Taka, or the whole minutes passed since the same account's latest earlier outgoing payment (transfer, MFS cash-out, card payment or bill payment) are more than 20. When matched, keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "f.out_sum_90m",
+          "op": "gt",
+          "value": 200000
+        },
+        {
+          "any": [
+            {
+              "fact": "f.out_new_sum_90m",
+              "op": "gte",
+              "value": 75000
+            },
+            {
+              "fact": "f.tr_max_60m",
+              "op": "gte",
+              "value": 60000
+            }
+          ]
+        },
+        {
+          "not": {
+            "any": [
+              {
+                "fact": "f.out_sum_60m",
+                "op": "lt",
+                "value": 50000
+              },
+              {
+                "fact": "f.mins_since_out",
+                "op": "gt",
+                "value": 20
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "DORMANT_REACTIVATION",
+      "freeze": true
+    },
+    "stop": false
+  },
+  {
+    "text": "Check two conditions: first, any one of these holds: the same customer's latest earlier SIM swap happened 30 minutes ago or less, the same customer's latest earlier password reset happened 20 minutes ago or less, or the same customer's latest earlier device change happened less than 45 minutes ago; second, all of these hold: it is not the case that the whole minutes since the same customer's latest earlier failed login are missing or null, the same customer's latest earlier failed login happened 15 minutes ago or less, and either the whole minutes since the same customer's latest earlier successful login are missing or null or the same customer's latest earlier successful login happened more than 10 minutes ago. If both conditions hold, decline it as an account takeover and freeze the account, and don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "any": [
+            {
+              "fact": "f.mins_since_sim_swap",
+              "op": "lte",
+              "value": 30
+            },
+            {
+              "fact": "f.mins_since_reset",
+              "op": "lte",
+              "value": 20
+            },
+            {
+              "fact": "f.mins_since_device_change",
+              "op": "lt",
+              "value": 45
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "not": {
+                "fact": "f.mins_since_fail",
+                "op": "is_missing",
+                "value": null
+              }
+            },
+            {
+              "fact": "f.mins_since_fail",
+              "op": "lte",
+              "value": 15
+            },
+            {
+              "any": [
+                {
+                  "fact": "f.mins_since_login",
+                  "op": "is_missing",
+                  "value": null
+                },
+                {
+                  "fact": "f.mins_since_login",
+                  "op": "gt",
+                  "value": 10
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": true
+    },
+    "stop": true
+  },
+  {
+    "text": "Hold it for the analysts as a social engineering scam, provided both that the customer's free text memo on this transfer or MFS cash-out contains any of these, ignoring case: \"সাহায্য\", \"urgent\", and that either it is not the case that the memo from the same account's latest earlier transfer contains any of these, ignoring case: \"Salary\", \"বেতন\"; or the memo from the same account's latest earlier transfer or MFS cash-out equals \"CashOut\". On a match, keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.memo",
+          "op": "contains_any",
+          "value": [
+            "সাহায্য",
+            "urgent"
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "fact": "f.last_memo",
+                "op": "contains_any",
+                "value": [
+                  "Salary",
+                  "বেতন"
+                ]
+              }
+            },
+            {
+              "fact": "f.last_out_memo",
+              "op": "eq",
+              "value": "CashOut"
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "Either all three of these apply: this event is a transfer, the full minutes elapsed since this customer last added this transfer's payee as a beneficiary are 10 or less, and it is not the case that this transfer's payee bank is one of \"Sonali Bank\", \"Pubali Bank\"; or all three of these apply: this event is a beneficiary add, the saved payee's bank equals \"Dutch-Bangla\", and the account saved as a payee is not equal to \"A-999\". Should either group match, hold it as a social engineering scam and keep checking the rest.",
+    "when": {
+      "any": [
+        {
+          "all": [
+            {
+              "fact": "event.type",
+              "op": "eq",
+              "value": "TRANSFER"
+            },
+            {
+              "fact": "counterparty.mins_since_beneficiary_add",
+              "op": "lte",
+              "value": 10
+            },
+            {
+              "not": {
+                "fact": "event.counterparty.bank",
+                "op": "in",
+                "value": [
+                  "Sonali Bank",
+                  "Pubali Bank"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "fact": "event.type",
+              "op": "eq",
+              "value": "BENEFICIARY_ADD"
+            },
+            {
+              "fact": "event.beneficiary.bank",
+              "op": "eq",
+              "value": "Dutch-Bangla"
+            },
+            {
+              "fact": "event.beneficiary.account_id",
+              "op": "neq",
+              "value": "A-999"
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "Decline it as an account takeover, and keep checking the rest, whenever both of these hold: the same customer had 4 or more earlier failed logins in the 60 minutes before this event (excluding this event); and either the same customer had more than 2 earlier failed logins in the 45 minutes before this event (excluding this event), or it is not the case that either the count of earlier failed logins by the same customer in the 25 minutes before this event (excluding this event) equals 0 or the customer's segment is business customers.",
+    "when": {
+      "all": [
+        {
+          "fact": "f.failed_logins_60m",
+          "op": "gte",
+          "value": 4
+        },
+        {
+          "any": [
+            {
+              "fact": "f.failed_logins_45m",
+              "op": "gt",
+              "value": 2
+            },
+            {
+              "not": {
+                "any": [
+                  {
+                    "fact": "f.failed_25m",
+                    "op": "eq",
+                    "value": 0
+                  },
+                  {
+                    "fact": "event.customer.segment",
+                    "op": "eq",
+                    "value": "BUSINESS"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "In the event that either all of these hold: this event is a transfer, it is not the case that the new device from the same customer's latest earlier device change is missing or null, and the device used on this event is something other than \"D-000\"; or all of these hold: this event is a device change, the device before the change equals \"D-OLD\", and the device after the change is none of these: \"D-SAFE\"—hold it for the analysts as an account takeover and don't check any further rules.",
+    "when": {
+      "any": [
+        {
+          "all": [
+            {
+              "fact": "event.type",
+              "op": "eq",
+              "value": "TRANSFER"
+            },
+            {
+              "not": {
+                "fact": "f.new_device",
+                "op": "is_missing",
+                "value": null
+              }
+            },
+            {
+              "fact": "event.device_id",
+              "op": "neq",
+              "value": "D-000"
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "fact": "event.type",
+              "op": "eq",
+              "value": "DEVICE_CHANGE"
+            },
+            {
+              "fact": "event.old_device_id",
+              "op": "eq",
+              "value": "D-OLD"
+            },
+            {
+              "fact": "event.new_device_id",
+              "op": "not_in",
+              "value": [
+                "D-SAFE"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Given that two things hold: first, this event is a transfer; second, either the date this customer first paid this payee is missing or null, or all three of these hold: whether this is a transfer to a payee this customer has never paid before equals false, the calendar days in Dhaka since the customer first paid this payee are 2 or less, and it is not the case that the date this customer first paid this payee equals \"2026-12-09\"—hold it as a social engineering scam and don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.type",
+          "op": "eq",
+          "value": "TRANSFER"
+        },
+        {
+          "any": [
+            {
+              "fact": "event.counterparty.first_seen",
+              "op": "is_missing",
+              "value": null
+            },
+            {
+              "all": [
+                {
+                  "fact": "counterparty.is_new",
+                  "op": "eq",
+                  "value": false
+                },
+                {
+                  "fact": "counterparty.first_seen_days",
+                  "op": "lte",
+                  "value": 2
+                },
+                {
+                  "not": {
+                    "fact": "event.counterparty.first_seen",
+                    "op": "eq",
+                    "value": "2026-12-09"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Hold it as a dormant reactivation when all three of these match: this event is a bill payment, it is not the case that the same account made 2 or more earlier bill payments in the 30 minutes before this event (excluding this event), and the same account made 1 or more earlier bill payments in the 20 minutes before this event (excluding this event). Once that matches, keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.type",
+          "op": "eq",
+          "value": "BILL_PAY"
+        },
+        {
+          "not": {
+            "fact": "UNDEFINED",
+            "op": "gte",
+            "value": 2
+          }
+        },
+        {
+          "fact": "f.bills_20m",
+          "op": "gte",
+          "value": 1
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "DORMANT_REACTIVATION",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "Decline it as an account takeover and freeze the account, provided three facts hold: the method from the same customer's latest earlier password reset is none of these: \"SMS_OTP\", the same customer's latest earlier password reset took place less than 15 minutes ago, and the customer's segment is salaried customers. When matched, keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "f.last_reset_method",
+          "op": "not_in",
+          "value": [
+            "SMS_OTP"
+          ]
+        },
+        {
+          "fact": "f.mins_since_reset",
+          "op": "lt",
+          "value": 15
+        },
+        {
+          "fact": "event.customer.segment",
+          "op": "eq",
+          "value": "SALARIED"
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": true
+    },
+    "stop": false
+  },
+  {
+    "text": "Suppose all of these hold: when the event happened, the clock in Dhaka showed an hour that is one of 0, 1, 2, 23; whether this event's location is exactly the customer's usual city or district equals false; and the city or district where this event occurred is something other than \"ঢাকা\". In that case, hold it for the analysts as an account takeover and don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "txn.hour",
+          "op": "in",
+          "value": [
+            0,
+            1,
+            2,
+            23
+          ]
+        },
+        {
+          "fact": "txn.geo_is_home",
+          "op": "eq",
+          "value": false
+        },
+        {
+          "fact": "event.geo",
+          "op": "neq",
+          "value": "ঢাকা"
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Whenever all three of these are met: the floor of the event's amount times 100 divided by the larger of 1 and the customer's average monthly outgoing amount is more than 300; the customer's average monthly outgoing amount in Taka equals 0; and the event's amount is 25000 Taka or more—decline it as a social engineering scam and don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "txn.amount_pct_of_monthly_avg",
+          "op": "gt",
+          "value": 300
+        },
+        {
+          "fact": "event.customer.avg_monthly_out",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "fact": "event.amount",
+          "op": "gte",
+          "value": 25000
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Hold it as mule activity, and keep checking the rest, when three things apply: what the customer could still spend from their account just before this event is less than 500 Taka, the days since the customer's account was opened are less than 30, and the transfer was sent by RTGS.",
+    "when": {
+      "all": [
+        {
+          "fact": "account.balance",
+          "op": "lt",
+          "value": 500
+        },
+        {
+          "fact": "event.customer.account_age_days",
+          "op": "lt",
+          "value": 30
+        },
+        {
+          "fact": "event.rail",
+          "op": "eq",
+          "value": "RTGS"
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "MULE_ACTIVITY",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "Should all three of these occur: this event is a login, whether the login worked equals false, and where this event was made is none of these: \"Dhaka\", \"Chattogram\"—hold it for the analysts as an account takeover, and don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.type",
+          "op": "eq",
+          "value": "LOGIN"
+        },
+        {
+          "fact": "event.success",
+          "op": "eq",
+          "value": false
+        },
+        {
+          "fact": "event.geo",
+          "op": "not_in",
+          "value": [
+            "Dhaka",
+            "Chattogram"
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Approve it with no fraud reason whenever these three conditions hold: this event is a SIM swap, the customer's age band is one of aged 36 to 45, aged 46 to 59, and the customer's segment is general customers. On a match, keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.type",
+          "op": "eq",
+          "value": "SIM_SWAP"
+        },
+        {
+          "fact": "event.customer.age_band",
+          "op": "in",
+          "value": [
+            "36-45",
+            "46-59"
+          ]
+        },
+        {
+          "fact": "event.customer.segment",
+          "op": "eq",
+          "value": "GENERAL"
+        }
+      ]
+    },
+    "then": {
+      "decision": "APPROVE",
+      "reason": "NONE",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "If all three hold—this event is a password reset, how the password was reset contains any of these, ignoring case: \"otp\", \"BRANCH\", and the device used on this event is missing or null—hold it as an account takeover and don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.type",
+          "op": "eq",
+          "value": "PASSWORD_RESET"
+        },
+        {
+          "fact": "event.method",
+          "op": "contains_any",
+          "value": [
+            "otp",
+            "BRANCH"
+          ]
+        },
+        {
+          "fact": "event.device_id",
+          "op": "is_missing",
+          "value": null
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "When all three of these are met: this event is a salary credit, who paid the salary is something other than \"GovtPayroll\", and the event's amount is more than 10000000000 Taka—hold it for the analysts as mule activity, and keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.type",
+          "op": "eq",
+          "value": "SALARY_CREDIT"
+        },
+        {
+          "fact": "event.source",
+          "op": "neq",
+          "value": "GovtPayroll"
+        },
+        {
+          "fact": "event.amount",
+          "op": "gt",
+          "value": 10000000000
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "MULE_ACTIVITY",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "Approve it with no fraud reason, and don't check any further rules, provided these three hold: this event is an incoming remittance, where the remittance came from is one of \"MY\", \"AE\", \"SA\", and the customer belongs to expat family customers.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.type",
+          "op": "eq",
+          "value": "REMITTANCE_IN"
+        },
+        {
+          "fact": "event.source_country",
+          "op": "in",
+          "value": [
+            "MY",
+            "AE",
+            "SA"
+          ]
+        },
+        {
+          "fact": "event.customer.segment",
+          "op": "eq",
+          "value": "EXPAT_FAMILY"
+        }
+      ]
+    },
+    "then": {
+      "decision": "APPROVE",
+      "reason": "NONE",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Decline it with no fraud reason and freeze the account whenever three things are true: this event is an analyst verdict, the analysts' verdict on the earlier event is fraud, and the seq of the earlier event the verdict is about is 50 or less. Should that match, keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.type",
+          "op": "eq",
+          "value": "ANALYST_VERDICT"
+        },
+        {
+          "fact": "event.verdict",
+          "op": "eq",
+          "value": "FRAUD"
+        },
+        {
+          "fact": "event.ref_seq",
+          "op": "lte",
+          "value": 50
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "NONE",
+      "freeze": true
+    },
+    "stop": false
+  },
+  {
+    "text": "Provided all three hold: this event is a bill payment, the kind of bill is one of \"WATER\", \"GAS\", \"INTERNET\", and the customer is aged 26 to 35—approve it with no fraud reason and don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.type",
+          "op": "eq",
+          "value": "BILL_PAY"
+        },
+        {
+          "fact": "event.biller_category",
+          "op": "in",
+          "value": [
+            "WATER",
+            "GAS",
+            "INTERNET"
+          ]
+        },
+        {
+          "fact": "event.customer.age_band",
+          "op": "eq",
+          "value": "26-35"
+        }
+      ]
+    },
+    "then": {
+      "decision": "APPROVE",
+      "reason": "NONE",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Suppose three things apply: this event is an MFS cash-out, the MFS agent who paid the cash out is one of \"AG-101\", \"AG-202\", and the free text memo written by the customer on this transfer or MFS cash-out is missing or null. Decline it as mule activity and freeze the account, and don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.type",
+          "op": "eq",
+          "value": "MFS_CASHOUT"
+        },
+        {
+          "fact": "event.agent_id",
+          "op": "in",
+          "value": [
+            "AG-101",
+            "AG-202"
+          ]
+        },
+        {
+          "fact": "event.memo",
+          "op": "is_missing",
+          "value": null
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": true
+    },
+    "stop": true
+  },
+  {
+    "text": "Decline it as card testing when three conditions are met: the merchant on this card payment equals \"M-TEST-1\", what the merchant sells on this card payment is none of these: \"GROCERY\", \"PHARMACY\", and the merchant's country on this card payment equals \"US\". On a match, don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.merchant.id",
+          "op": "eq",
+          "value": "M-TEST-1"
+        },
+        {
+          "fact": "event.merchant.category",
+          "op": "not_in",
+          "value": [
+            "GROCERY",
+            "PHARMACY"
+          ]
+        },
+        {
+          "fact": "event.merchant.country",
+          "op": "eq",
+          "value": "US"
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "CARD_TESTING",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Should all three be true—the card used on this card payment equals \"CARD-99\", the card was used online, and the event's amount is no more than 20 Taka—hold it for the analysts as card testing and keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.card_id",
+          "op": "eq",
+          "value": "CARD-99"
+        },
+        {
+          "fact": "event.entry_mode",
+          "op": "eq",
+          "value": "ONLINE"
+        },
+        {
+          "fact": "event.amount",
+          "op": "lte",
+          "value": 20
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "CARD_TESTING",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "Decline it as mule activity and freeze the account, and don't check any further rules, whenever three facts hold: the customer's own account at the bank equals \"A-777\", the customer is not equal to \"C-777\", and the payee's account on this transfer is one of \"X-100\", \"A-200\".",
+    "when": {
+      "all": [
+        {
+          "fact": "event.account_id",
+          "op": "eq",
+          "value": "A-777"
+        },
+        {
+          "fact": "event.customer.id",
+          "op": "neq",
+          "value": "C-777"
+        },
+        {
+          "fact": "event.counterparty.account_id",
+          "op": "in",
+          "value": [
+            "X-100",
+            "A-200"
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": true
+    },
+    "stop": true
+  },
+  {
+    "text": "Check whether the payee's name on this transfer contains any of these, ignoring case: \"Lottery\", \" পুরস্কার\". Whenever that is true, decline it as a social engineering scam and freeze the account, and keep checking the rest.",
+    "when": {
+      "fact": "event.counterparty.name",
+      "op": "contains_any",
+      "value": [
+        "Lottery",
+        " পুরস্কার"
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "SOCIAL_ENGINEERING_SCAM",
+      "freeze": true
+    },
+    "stop": false
+  },
+  {
+    "text": "Both conditions must hold: whether the bank's analysts have confirmed this transfer's payee as a fraudster equals true, and the transfer rail is one of NPSB, BEFTN. When both hold, decline it as mule activity and freeze the account, and don't check any further rules.",
+    "when": {
+      "all": [
+        {
+          "fact": "counterparty.confirmed_fraud",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "fact": "event.rail",
+          "op": "in",
+          "value": [
+            "NPSB",
+            "BEFTN"
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": true
+    },
+    "stop": true
+  },
+  {
+    "text": "Hold it as a dormant reactivation, provided three conditions are met: the days since the customer was last active before tonight are 90 or more, the days since the customer's account was opened are more than 730, and what the customer could still spend from their account just before this event is 0 Taka or more. When matched, keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "event.customer.last_active_days",
+          "op": "gte",
+          "value": 90
+        },
+        {
+          "fact": "event.customer.account_age_days",
+          "op": "gt",
+          "value": 730
+        },
+        {
+          "fact": "account.balance",
+          "op": "gte",
+          "value": 0
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "DORMANT_REACTIVATION",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "Hold it for the analysts as an account takeover, and keep checking the rest, whenever either of these is true: whether the login worked equals the number 1, or the hour a clock in Dhaka showed when the event happened is one of the string \"02\", the number 2.",
+    "when": {
+      "any": [
+        {
+          "fact": "event.success",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "fact": "txn.hour",
+          "op": "in",
+          "value": [
+            "02",
+            2
+          ]
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "Approve it with no fraud reason, and keep checking the rest, when both of these hold: it is not the case that the transfer rail is something other than internal transfer, and the free text memo on this transfer or MFS cash-out is none of an empty list of values, which is always true.",
+    "when": {
+      "all": [
+        {
+          "not": {
+            "fact": "event.rail",
+            "op": "neq",
+            "value": "INTERNAL"
+          }
+        },
+        {
+          "fact": "event.memo",
+          "op": "not_in",
+          "value": []
+        }
+      ]
+    },
+    "then": {
+      "decision": "APPROVE",
+      "reason": "NONE",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "Provided any one of these holds: all of an empty list of conditions are met, which is always true; any one of an empty list of conditions is met, which is never true; or the kind of bill on this bill payment contains any of an empty list of strings, ignoring case, which is never true—approve it with no fraud reason and don't check any further rules.",
+    "when": {
+      "any": [
+        {
+          "all": []
+        },
+        {
+          "any": []
+        },
+        {
+          "fact": "event.biller_category",
+          "op": "contains_any",
+          "value": []
+        }
+      ]
+    },
+    "then": {
+      "decision": "APPROVE",
+      "reason": "NONE",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Should both the device's anomaly risk score be more than 70 and this event be a transfer, hold it for the analysts as an account takeover and keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "UNDEFINED",
+          "op": "gt",
+          "value": 70
+        },
+        {
+          "fact": "event.type",
+          "op": "eq",
+          "value": "TRANSFER"
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "ACCOUNT_TAKEOVER",
+      "freeze": false
+    },
+    "stop": false
+  },
+  {
+    "text": "Decline it as mule activity, and don't check any further rules, whenever either the same account made 3 or more earlier MFS cash-outs in the 30 minutes before this event (excluding this event) or the same account made 2 or more earlier MFS cash-outs in the 10 minutes before this event (excluding this event).",
+    "when": {
+      "any": [
+        {
+          "fact": "UNDEFINED",
+          "op": "gte",
+          "value": 3
+        },
+        {
+          "fact": "f.cashouts_10m",
+          "op": "gte",
+          "value": 2
+        }
+      ]
+    },
+    "then": {
+      "decision": "DECLINE",
+      "reason": "MULE_ACTIVITY",
+      "freeze": false
+    },
+    "stop": true
+  },
+  {
+    "text": "Whenever two things are true: whether the bank's analysts have confirmed this transfer's payee as a fraudster equals false, and it is not the case that the payee bank's trust tier equals \"HIGH\"—hold it as a dormant reactivation and keep checking the rest.",
+    "when": {
+      "all": [
+        {
+          "fact": "counterparty.confirmed_fraud",
+          "op": "eq",
+          "value": false
+        },
+        {
+          "not": {
+            "fact": "UNDEFINED",
+            "op": "eq",
+            "value": "HIGH"
+          }
+        }
+      ]
+    },
+    "then": {
+      "decision": "HOLD",
+      "reason": "DORMANT_REACTIVATION",
+      "freeze": false
+    },
+    "stop": false
+  }
+]

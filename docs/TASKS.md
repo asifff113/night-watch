@@ -1,5 +1,7 @@
 # Tasks
 
+**Latest state: section 6 of `HANDOVER.md` (20:08). The table below is older.**
+
 The one live board. Update the Status and Next action columns whenever something changes, and commit.
 
 Status values: Todo / In progress / In review / Blocked / Done.
