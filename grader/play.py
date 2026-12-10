@@ -248,8 +248,11 @@ def plan_night(nt, rng):
             lost_n += 1
             i += 2
         elif r < 0.24 and all(free(k) for k in range(i, i + 3)):
-            ks = list(range(i, min(i + rng.randint(3, 6), n)))
-            ks = [k for k in ks if free(k)]
+            ks = []
+            for k in range(i, min(i + rng.randint(3, 6), n)):
+                if not free(k):
+                    break      # stop at the update or a burst: skipping it would drop that event
+                ks.append(k)
             steps.append(("rush", ks))
             i = ks[-1] + 1
         else:
