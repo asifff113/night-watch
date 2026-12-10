@@ -1,7 +1,7 @@
-// Usage: node tests/rules-b/score.mjs <file.json> [--quiet]
+// Usage: node tests/rules/score.mjs <file.json> [--quiet]
 // Reads a list of { text, when, then, stop } and prints how many rules reader B gets exactly right.
 import { readFileSync } from 'node:fs';
-import { readRule } from '../../src/rules-b/index.js';
+import { readRule } from '../../src/rules/index.js';
 import { BUILT_INS, FEATURES, EVENT_FIELDS } from '../../src/shared/keywords.js';
 
 const known = new Set([...BUILT_INS, ...Object.keys(FEATURES), ...EVENT_FIELDS]);
@@ -38,7 +38,7 @@ const canonRule = (r) => JSON.stringify({
 });
 
 const file = process.argv[2];
-if (!file) { console.error('usage: node tests/rules-b/score.mjs <file.json>'); process.exit(1); }
+if (!file) { console.error('usage: node tests/rules/score.mjs <file.json>'); process.exit(1); }
 const rules = JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, ''));
 let hits = 0;
 for (const exp of rules) {

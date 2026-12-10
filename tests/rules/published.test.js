@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compileRuleset, readRule } from '../../src/rules-b/index.js';
+import { compileRuleset, readRule } from '../../src/rules/index.js';
 
 const night0 = JSON.parse(readFileSync(new URL('../fixtures/night_0.json', import.meta.url), 'utf8').replace(/^﻿/, ''));
 
