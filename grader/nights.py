@@ -616,7 +616,9 @@ def gen_night(seed):
     cap = rng.randint(1, 3)
     upd = rng.randint(n // 3, (2 * n) // 3)
     events = gen_events(rng, n, accounts, customers, cap, upd)
+    bursts = make_burst(rng, events, customers, accounts, upd, n)
     nt = Night()
+    nt.bursts = bursts
     nt.seed = seed
     nt.id = "N%d" % seed
     sid = "S-%d-%d" % (seed, rng.randrange(100, 999))
@@ -699,6 +701,45 @@ def gen_night(seed):
                     e["ref_seq"] = 1
     nt.fraud = fraud_labels(nt)
     return nt
+
+
+def make_burst(rng, events, customers, accounts, upd, n):
+    """Rewrite a run of events into a rush on one account whose balance cannot cover it all."""
+    ln = rng.randint(5, 12)
+    cands = [s for s in range(3, n - ln) if all(x != upd for x in range(s - 1, s + ln))]
+    if not cands or rng.random() < 0.15:
+        return []
+    s = pick(rng, cands)            # events[s-1] is seq s
+    c = pick(rng, customers)
+    bal = [a["balance"] for a in accounts if a["account_id"] == c["acct"]][0]
+    prev = parse_ts(events[s - 2]["ts"])
+    last_old = parse_ts(events[s - 2 + ln - 1]["ts"])
+    payee = ("X-%d" % rng.randrange(800, 830), pick(rng, BANKS), "Burst Payee")
+    for i in range(ln):
+        e = events[s - 1 + i]
+        for k in [k for k in e if k not in ("session_id", "seq")]:
+            del e[k]
+        ts = prev + 1 + i
+        kind = pick(rng, ["TRANSFER", "TRANSFER", "MFS_CASHOUT", "BILL_PAY"])
+        e.update(ts=fmt(ts), received_at=fmt(ts + rng.randrange(0, 4)), type=kind,
+                 customer={k: c[k] for k in ("id", "segment", "age_band", "account_age_days",
+                                             "last_active_days", "avg_monthly_out", "home_geo")},
+                 account_id=c["acct"], amount=max(2, int(bal * rng.uniform(0.25, 0.45))))
+        if kind == "TRANSFER":
+            e.update(rail="NPSB", device_id="D-burst", geo=c["home_geo"],
+                     counterparty={"account_id": payee[0], "bank": payee[1], "name": payee[2], "first_seen": None})
+        elif kind == "MFS_CASHOUT":
+            e.update(agent_id="AG-9", geo=c["home_geo"])
+        else:
+            e.update(biller_category="ELECTRICITY")
+    new_last = prev + ln
+    old_last = parse_ts(events[s - 1 + ln]["ts"]) if s - 1 + ln < len(events) else new_last + 1
+    delta = max(0, new_last + 1 - old_last)
+    for e in events[s - 1 + ln:]:
+        t = parse_ts(e["ts"]) + delta
+        e["ts"] = fmt(t)
+        e["received_at"] = fmt(t + rng.randrange(0, 15))
+    return [(s, s + ln - 1)]
 
 
 def run_all(nt):
