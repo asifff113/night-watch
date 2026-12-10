@@ -191,9 +191,25 @@ function withSortedKeys(value) {
   return Object.fromEntries(entries);
 }
 
+// A ruleset keeps only its documented fields (9): version, default, and each rule's id, priority, enabled, text.
+function documentedRuleset(ruleset) {
+  if (!isObject(ruleset)) return ruleset;
+  const pickRule = (rule) => (isObject(rule)
+    ? { id: rule.id, priority: rule.priority, enabled: rule.enabled, text: rule.text } : rule);
+  const pickDefault = (rule) => (isObject(rule) ? { decision: rule.decision, reason: rule.reason } : rule);
+  return {
+    version: ruleset.version,
+    default: pickDefault(ruleset.default),
+    rules: Array.isArray(ruleset.rules) ? ruleset.rules.map(pickRule) : ruleset.rules,
+  };
+}
+
 // received_at is left out: it differs between deliveries of the same event (7.2).
+// Undocumented fields are ignored here too, also inside a ruleset.
 export function payloadKey(event) {
   const { received_at: ignored, ...rest } = event;
+  if (rest.rules) rest.rules = documentedRuleset(rest.rules);
+  if (rest.config) rest.config = { ...rest.config, rules: documentedRuleset(rest.config.rules) };
   return JSON.stringify(withSortedKeys(rest));
 }
 

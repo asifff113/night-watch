@@ -286,3 +286,23 @@ test('an INTERNAL transfer that is held, then LEGIT, then FRAUD for the same seq
     assert.equal(fromReceiver.body.balance_after, 0); // exactly 4000 was credited, not 8000
   } finally { await server.close(); }
 });
+
+test('a duplicate that adds an undocumented field inside the ruleset is still the same event', async () => {
+  const server = await startServer();
+  try {
+    const rules = { version: 'R-1', default: { decision: 'APPROVE', reason: 'NONE' }, rules: [] };
+    const first = await server.post(start('S-ruleset', { rules }));
+    assert.equal(first.status, 200);
+    const noisy = { ...rules, note: 'x', default: { ...rules.default, why: 'y' } };
+    assert.equal((await server.post(start('S-ruleset', { rules: noisy }))).text, first.text);
+
+    const update = rulesUpdate('S-ruleset', 2, { ...rules, version: 'R-2' });
+    const firstUpdate = await server.post(update);
+    assert.equal(firstUpdate.status, 200);
+    const noisyUpdate = { ...update, rules: { ...update.rules, extra: 1 } };
+    assert.equal((await server.post(noisyUpdate)).text, firstUpdate.text);
+    // a real change inside the ruleset is still a mismatch
+    const changed = { ...update, rules: { ...update.rules, version: 'R-3' } };
+    assert.deepEqual((await server.post(changed)).body, { error: 'PAYLOAD_MISMATCH' });
+  } finally { await server.close(); }
+});
