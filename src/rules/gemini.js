@@ -4,7 +4,9 @@ import { BUILT_INS, EVENT_FIELDS, FEATURES } from '../shared/keywords.js';
 import { buildSystemPrompt, buildUserPrompt, DECISIONS, REASONS } from './gemini-prompt.js';
 
 const API_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
-export const DEFAULT_MODEL = 'gemini-3.7-flash';
+// Chosen by testing (tests/rules/gemini-check.mjs): the 3.7 and 3.8 flash models answered 503 "high demand" every time.
+export const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const MAX_PER_RULE_REQUESTS = 5;
 
 const FACTS = new Set([...EVENT_FIELDS, ...BUILT_INS, ...Object.keys(FEATURES), 'UNDEFINED']);
 const OPERATORS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'not_in', 'contains_any', 'is_missing']);
@@ -15,7 +17,9 @@ const KEYWORD_NUMBERS = { 'f.dev_big_60m': [10000], 'f.small_card_10m': [100] };
 // ---------- asking Gemini ----------
 
 function thinkingConfigFor(model) {
-  return /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: 'minimal' };
+  if (/^gemini-2\.5/.test(model)) return { thinkingBudget: 0 };
+  // Found by testing: the flash models reject "minimal", the lite model accepts it.
+  return { thinkingLevel: /lite/.test(model) ? 'minimal' : 'low' };
 }
 
 function buildRequestBody(rules, model) {
@@ -54,7 +58,7 @@ async function askGemini(group, { apiKey, model, signal, onCall }) {
       signal,
     });
     if (!response.ok) {
-      report(response.status);
+      report(response.status, { detail: String(await response.text?.() ?? '').slice(0, 300) });
       return [];
     }
     const compiled = listCompiledRules(JSON.parse(answerText(await response.json())));
@@ -186,7 +190,8 @@ export async function readRulesWithGemini(rules, options = {}) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || !Array.isArray(rules) || rules.length === 0) return result;
-    const { timeoutMs = 4500, perRule = true, onCall } = options;
+    // One request per rule is fastest, but the free tier allows only 5 requests a minute: bigger rulesets go in one.
+    const { timeoutMs = 4500, perRule = rules.length <= MAX_PER_RULE_REQUESTS, onCall } = options;
     const model = options.model || process.env.GEMINI_MODEL || DEFAULT_MODEL;
     const controller = new AbortController();
     let timer;
