@@ -33,13 +33,13 @@ serverTest('events 4 then 3: both answered, processed as 3 then 4', async (serve
   assert.deepEqual(seqsProcessed(server.log), [2, 3, 4]);
 });
 
-serverTest('a lost event: the later one is answered after the gap timeout (1.5 s), then the late copy is 409 STALE_SEQ', async (server) => {
+serverTest('a lost event: the later one is answered after the gap timeout (1.5 s plus the 300 ms grace), then the late copy is 409 STALE_SEQ', async (server) => {
   await openNight(server, 'S-1', { gap_timeout_ms: 1500 });
   const started = Date.now();
   const five = await server.post(login('S-1', 5)); // seq 2, 3, 4 never arrive
   const waited = Date.now() - started;
   assert.equal(five.status, 200);
-  assert.ok(waited >= 1400 && waited < 2200, `waited ${waited} ms`);
+  assert.ok(waited >= 1700 && waited < 2500, `waited ${waited} ms`);
   assert.deepEqual(seqsProcessed(server.log), [5]);
 
   for (const lateSeq of [2, 3, 4]) {
@@ -59,7 +59,7 @@ serverTest('gaps do not add up: two lost events cost one timeout, not two', asyn
   const replies = await Promise.all([login('S-1', 3), login('S-1', 4), login('S-1', 6)].map((e) => server.post(e)));
   const waited = Date.now() - started;
   assert.deepEqual(replies.map((r) => r.status), [200, 200, 200]);
-  assert.ok(waited < 750, `three events took ${waited} ms (two timeouts would be 800 ms)`);
+  assert.ok(waited < 1100, `three events took ${waited} ms (two timeouts would be 1400 ms)`);
   assert.deepEqual(seqsProcessed(server.log), [3, 4, 6]);
 });
 
@@ -71,10 +71,10 @@ serverTest('each waiting event has its own clock, started when it arrived', asyn
   const startedNine = Date.now();
   const nine = server.post(login('S-1', 9)).then(() => Date.now() - startedNine); // waits for 6, 7, 8
   const [fiveWaited, nineWaited] = await Promise.all([five, nine]);
-  assert.ok(fiveWaited >= 550 && fiveWaited < 700, `five waited ${fiveWaited}`);
-  // 5 is processed at 600 ms. Nine's 600 ms started at 500 ms, so it is answered at 1100 ms (waited 600),
-  // not 1200 ms (a new wait that starts only after five).
-  assert.ok(nineWaited >= 550 && nineWaited < 660, `nine waited ${nineWaited}`);
+  assert.ok(fiveWaited >= 850 && fiveWaited < 1000, `five waited ${fiveWaited}`);
+  // Each wait is 600 + 300 grace = 900 ms. Five is processed at 900 ms. Nine's wait started at 500 ms, so it is
+  // answered at 1400 ms (waited 900), not at 1800 ms (a new wait that starts only after five).
+  assert.ok(nineWaited >= 850 && nineWaited < 1100, `nine waited ${nineWaited}`);
   assert.deepEqual(seqsProcessed(server.log), [5, 9]);
 });
 

@@ -45,10 +45,14 @@ async function handleRequest(req, res, sequencer) {
 
 export function createApp({ compileRuleset, createNight }) {
   const sequencer = createSequencer({ compileRuleset, createNight });
-  return createServer((req, res) => {
+  const server = createServer((req, res) => {
     handleRequest(req, res, sequencer).catch((error) => {
       console.error('Unexpected error:', error);
       sendError(res, 500, 'INTERNAL_ERROR');
     });
   });
+  // Render's proxy reuses idle connections; Node's default 5 s keep-alive would cause occasional 502s.
+  server.keepAliveTimeout = 120000;
+  server.headersTimeout = 125000;
+  return server;
 }

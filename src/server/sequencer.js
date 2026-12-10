@@ -9,6 +9,7 @@
 
 import { accountsToCheck, payloadKey } from './validate.js';
 
+const GAP_GRACE_MS = 300; // extra wait so a CPU stall cannot fire the timer before an event already in the socket is read
 const COMPILE_LIMIT_MS = 7000; // the rule reader promises 6 s; do not let a hang stall a night
 
 const ACK = {
@@ -120,7 +121,7 @@ export function createSequencer({ compileRuleset, createNight }) {
     const waiting = waitingEntries(session);
     if (waiting.length === 0) return;
     const earliestArrival = Math.min(...waiting.map((e) => e.arrivedAt));
-    const delay = Math.max(0, earliestArrival + session.gapMs - Date.now());
+    const delay = Math.max(0, earliestArrival + session.gapMs + GAP_GRACE_MS - Date.now());
     session.timer = setTimeout(() => giveUpMissing(session), delay);
   }
 
