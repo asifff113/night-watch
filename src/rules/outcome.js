@@ -77,8 +77,21 @@ function cutReason(s) {
 function cutDecision(s) {
   let best = null;
   for (const [code, words] of DECISIONS) {
-    const m = new RegExp(String.raw`\b(?:${words})\b`).exec(s);
-    if (m && (!best || m.index < best.index)) best = { code, index: m.index, len: m[0].length };
+    const re = new RegExp(String.raw`\b(?:${words})\b`, 'g');
+    let m;
+    while ((m = re.exec(s))) {
+      // "all three hold", "when that holds": the conditions hold, this is not the decision "hold"
+      const before = s.slice(0, m.index);
+      const after = s.slice(m.index + m[0].length);
+      const conditionsHold =
+        code === 'HOLD' &&
+        (/\b(?:all|both|these|those|they|that|two|three|four|five|six|parts|things|conditions|this|it all|them|checks)\s+$/.test(before) ||
+          /^\s*(?:true|:|[,.]|$)/.test(after) ||
+          /^\s+(?:together|here|good)\b/.test(after));
+      if (conditionsHold) continue;
+      if (!best || m.index < best.index) best = { code, index: m.index, len: m[0].length };
+      break;
+    }
   }
   if (!best) return { text: s, decision: null };
   const left = s.slice(0, best.index);

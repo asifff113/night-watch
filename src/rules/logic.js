@@ -10,7 +10,10 @@ import { TYPE_ANY_SRC, SEGMENT_WORDS, RAIL_WORDS, ENTRY_WORDS, VERDICT_WORDS } f
 
 const COUNT_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7 };
 
-const ARTICLE = String.raw`(?:(?:a|an|the|any|other)\s+)?`;
+// words that follow "all of these" / "three things" and only say "they hold"
+const HOLDS = String.raw`(?:\s+(?:come together|are all true|all hold|hold together|hold|holds|are true|is true|are met|is met|all apply|apply|applies|together|happen together|have to be true|has to be true|have to hold|have to be met|have to be satisfied|must (?:all )?(?:hold|be true|be met|be satisfied)|need to (?:be true|hold|be met)|are satisfied|is satisfied))*`;
+
+const ARTICLE =String.raw`(?:(?:a|an|the|any|other)\s+)?`;
 const SEP = String.raw`(?:\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+)`;
 
 function joinList(s, itemSrc) {
@@ -39,16 +42,16 @@ function tidyForLogic(s, markerCtx) {
 
   // how the current event is counted
   t = t.replace(
-    /[,]?\s*\b(?:counting|including|inclusive of|and counting)\s+(?:the\s+)?(?:current|present)\s+(?:event|one|transaction|payment)(?:\s+if\s+it\s+qualifies)?(?:\s+too)?/g,
+    /[,]?\s*\b(?:counting|including|inclusive of|and counting)\s+(?:the\s+)?(?:current|present)\s+(?:event|one|transaction|payment)(?:\s+if\s+it\s+qualifies)?(?:\s+too)?(?:\s*,(?=\s*(?:is|are|was|were|equals?|does|do|exceeds?)\b))?/g,
     ' withcurrent ',
   );
   t = t.replace(
-    /[,]?\s*\b(?:counting|including)\s+(?:this|it)\s+(?:one|event|payment|transaction|transfer)(?:\s+too|\s+as well|\s+itself)?/g,
+    /[,]?\s*\b(?:counting|including)\s+(?:this|it)\s+(?:one|event|payment|transaction|transfer)(?:\s+too|\s+as well|\s+itself)?(?:\s*,(?=\s*(?:is|are|was|were|equals?|does|do|exceeds?)\b))?/g,
     ' withcurrent ',
   );
-  t = t.replace(/[,]?\s*\bthis (?:one|event) (?:included|too|as well)\b/g, ' withcurrent ');
+  t = t.replace(/[,]?\s*\bthis (?:one|event) (?:included|too|as well|counted(?: too| as well)?|also counts?)\b(?:\s*,(?=\s*(?:is|are|was|were|equals?|does|do|exceeds?)\b))?/g, ' withcurrent ');
   t = t.replace(
-    /[,]?\s*\b(?:excluding|not counting|not including|without counting|leaving out|ignoring|apart from|other than)\s+(?:the\s+)?(?:current|present|this)\s+(?:event|one|transaction|payment|transfer)/g,
+    /[,]?\s*\b(?:excluding|not counting|not including|without counting|leaving out|ignoring|apart from|other than)\s+(?:the\s+)?(?:current|present|this)\s+(?:event|one|transaction|payment|transfer)(?:\s*,(?=\s*(?:is|are|was|were|equals?|does|do|exceeds?)\b))?/g,
     ' withoutcurrent ',
   );
   t = t.replace(
@@ -56,9 +59,12 @@ function tidyForLogic(s, markerCtx) {
     ' withoutcurrent ',
   );
 
+  // "city or district" is one thing
+  t = t.replace(/\b(city|town|place|location|area)\s+or\s+(district|city|area|place|location)\b/g, '$1 $2');
+
   // percentage explanations
-  t = t.replace(/[,]?\s*using at least 1 \w+ as the denominator/g, ' ');
-  t = t.replace(/(?:[,]?\s*and)?[,]?\s*round(?:ing|ed)?\s+(?:the\s+)?(?:percentage\s+)?down\b/g, ' ');
+  t = t.replace(/[,]?\s*using at least 1 \w+ as the denominator(?:\s*,(?=\s*(?:is|are|equals?)\b))?/g, ' ');
+  t = t.replace(/(?:[,]?\s*and)?[,]?\s*round(?:ing|ed)?\s+(?:the\s+)?(?:percentage\s+)?down\b(?:\s*,(?=\s*(?:is|are|equals?)\b))?/g, ' ');
 
   // not logic: "50000 Taka or more", "60 minutes ago or less"
   t = t.replace(/\bor (?:more|higher|greater|above|over|bigger|larger)\b/g, ' ormore ');
@@ -103,7 +109,7 @@ function tidyForLogic(s, markerCtx) {
     });
   };
   const counted = new RegExp(
-    String.raw`\b(?:all\s+)?(two|three|four|five|six|seven|[2-7])\s+(?:of the following|of these|things|conditions|checks|facts|points|statements|requirements|rules)(?:\s+(?:come together|are all true|all hold|hold|hold together|are true|are met|all apply|must all hold|apply|together|happen together|must be met|must all be true|are all met))*\s*:?`,
+    String.raw`\b(?:all\s+)?(two|three|four|five|six|seven|[2-7])\s+(?:of the following|of these|things|conditions|checks|facts|points|statements|requirements|rules)${HOLDS}\s*:?`,
     'g',
   );
   t = t.replace(counted, (m, n) => ` @COUNT${COUNT_WORDS[n]} `);
@@ -112,22 +118,19 @@ function tidyForLogic(s, markerCtx) {
   mark('BOTH', new RegExp(String.raw`\bboth(?:\s+of)?(?:\s+(?:these|the following|those|them))?${tail}`, 'g'));
   mark('EITHER', new RegExp(String.raw`\beither(?:\s+of)?(?:\s+(?:these|the following|those|them))?${tail}`, 'g'));
   // the same words without a colon
-  t = t.replace(/\b(?:all|every one|each one)\s+of\s+(?:these|the following|those|them)(?:\s+(?:are|is|must be|must hold|hold|holds|apply|applies|are true|is true|are met|is met|are satisfied|must all hold))*/g, () => {
-    markerCtx.push('');
-    return ` @ALL${markerCtx.length - 1} `;
-  });
-  t = t.replace(/\b(?:any one|any|at least one|one or more)\s+of\s+(?:these|the following|those|them)(?:\s+(?:are|is|must be|holds?|apply|applies|are true|is true|are met|is met|are satisfied))*/g, () => {
-    markerCtx.push('');
-    return ` @ANY${markerCtx.length - 1} `;
-  });
-  t = t.replace(/\bboth\b/g, () => {
-    markerCtx.push('');
-    return ` @BOTH${markerCtx.length - 1} `;
-  });
-  t = t.replace(/\beither\b/g, () => {
-    markerCtx.push('');
-    return ` @EITHER${markerCtx.length - 1} `;
-  });
+  const plainMark = (name, re) => {
+    t = t.replace(re, () => {
+      markerCtx.push('');
+      return ` @${name}${markerCtx.length - 1} `;
+    });
+  };
+  const NUMW = String.raw`(?:\s+(?:two|three|four|2|3|4))?`;
+  plainMark('ALL', new RegExp(String.raw`\b(?:all|every one|each one)\s+of\s+(?:these|the following|those|them)${NUMW}${HOLDS}`, 'g'));
+  plainMark('ANY', new RegExp(String.raw`\b(?:any one|any|at least one|one or more)\s+of\s+(?:these|the following|those|them)${NUMW}${HOLDS}`, 'g'));
+  plainMark('BOTH', new RegExp(String.raw`\bboth(?:\s+of\s+(?:these|the following|those|them)${NUMW})?${HOLDS}`, 'g'));
+  plainMark('EITHER', new RegExp(String.raw`\beither(?:\s+of\s+(?:these|the following|those|them)${NUMW})?${HOLDS}`, 'g'));
+  // "One: ... Two: ..." labels
+  t = t.replace(/\b(?:one|two|three|four|five|first|second|third|fourth)\s*:/g, ' . ');
 
   // lists of values and of event types stay together
   t = t.replace(/\bQV[A-Z]+(?:\s*(?:,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+)QV[A-Z]+)+/g, (m) => ' ' + m.replace(new RegExp(SEP, 'g'), ' + ') + ' ');
@@ -185,6 +188,7 @@ export function parseLogic(text) {
   function pair(connWord, ctxText) {
     return withCtx(ctxText, () => {
       const items = [];
+      skipSeps();
       const a = parseItem();
       if (a) items.push(a);
       skipSeps();

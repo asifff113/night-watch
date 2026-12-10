@@ -11,7 +11,7 @@ export const TYPE_NOUNS = [
   ['BILL_PAY', String.raw`bill (?:payments?|pay)`],
   ['LOGIN', String.raw`log ?ins?|login attempts?|sign ?ins?|logged in|logging in`],
   ['SIM_SWAP', String.raw`sim(?: card)?(?: (?:was|has been|got|is|were))? (?:swaps?|swapped|replaced|replacements?)|swapped (?:the |their )?sim`],
-  ['DEVICE_CHANGE', String.raw`device changes?|changed (?:the |their )?device|(?:moved|switched) (?:the |their )?account to (?:a )?(?:new )?device`],
+  ['DEVICE_CHANGE', String.raw`device changes?|device (?:was |has been |got )?(?:changed|swapped|replaced)|changed (?:the |their )?device|(?:moved|switched) (?:the |their )?account to (?:a )?(?:new )?device`],
   ['PASSWORD_RESET', String.raw`password resets?|reset (?:the |their )?password|password (?:was |has been )?reset`],
   ['BENEFICIARY_ADD', String.raw`beneficiary (?:adds?|additions?)`],
   ['SALARY_CREDIT', String.raw`salary credits?`],
@@ -68,7 +68,7 @@ true false null empty list lists values value words word things thing conditions
 used use uses using made make makes making took take takes taken given gave give got get gets qualifies qualify qualifying
 count counts counted counting number total totals sum amounts sums largest biggest highest maximum different distinct
 separate unique how many kind kinds time times long ago since passed elapsed minutes minute mins min hours hour days day
-case second third first up here out up down`.split(/\s+/);
+case second third first up here out up down whether among must qualify qualified totals figure happened moved equals took place happen occurred amount`.split(/\s+/);
 
 export const DOMAIN_WORDS = `customer customers account accounts amount amounts taka bdt tk event events transaction transactions
 payment payments transfer transfers payee payees counterparty beneficiary beneficiaries bank name memo note
@@ -82,7 +82,7 @@ outgoing money incoming remittance salary credit source active inactive opened a
 rounding rounded down using first date missing null minutes ago string number boolean true false
 saw see seen present matches match matching one hold qualify qualified qualifies each such own having holder
 transaction's whom sent receive received receiving reached reach handled handle people persons senders payers
-approve hold decline of denominator limit risk fraudster entered enter entry mode mfs desk currently
+approve hold decline of denominator fraudster entered enter entry mode mfs desk currently
 current counts counting while though newly added add adds adding ref reference`.split(/\s+/);
 
 export const KNOWN_WORDS = new Set([...STOPWORDS, ...DOMAIN_WORDS]);

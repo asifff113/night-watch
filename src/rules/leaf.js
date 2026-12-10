@@ -320,7 +320,7 @@ function recFeature(st) {
     (/\b(?:minutes?|mins?|hours?)\s+(?:ago|have passed|has passed|passed|elapsed|since)\b|\b(?:minutes?|time|hours?) since\b|\bsince\s+(?:the\s+)?(?:this\s+)?(?:customer\s+)?(?:last|latest|most recent|previous)\b|\bago\b/.test(t0)) &&
     !/\bdays?\s+ago\b/.test(t0);
   const lastWord = /\b(?:latest|most recent|last|previous|earlier|prior)\b/.test(t0);
-  const ofLast = /\bmemo\b/.test(t0) ? 'memo' : /\bnew device\b/.test(t0) ? 'new_device_id' : /\bmethod\b/.test(t0) ? 'method' : null;
+  const ofLast = /\bmemo\b/.test(t0) ? 'memo' : /\bnew device\b|\bmoved (?:the )?account to\b/.test(t0) ? 'new_device_id' : /\bmethod\b/.test(t0) ? 'method' : null;
   const hasDistinct = /\b(?:different|distinct|unique|separate)\b/.test(t0);
   const hasMax = /\b(?:largest|biggest|highest|maximum|greatest)\b/.test(t0);
   const hasSum = /\b(?:total|totals|sum|altogether|combined|cumulative|adds? up|aggregate)\b/.test(t0);
@@ -448,7 +448,7 @@ function recBuiltinsAndFields(st) {
   };
   const has = (re) => re.test(t);
 
-  if (has(/\bpercent\b/) && has(/\b(?:average|avg|monthly|usual|typical)\b/)) return num('txn.amount_pct_of_monthly_avg');
+  if (has(/\bpercent(?:age)?\b/) && has(/\b(?:average|avg|monthly|usual|typical)\b/)) return num('txn.amount_pct_of_monthly_avg');
   if (has(/\b(?:average|avg)\b/) && has(/\bmonthly\b/)) return num('event.customer.avg_monthly_out');
   if (has(/\blast active\b|\binactive\b|\bdays? since\b.*\bactive\b|\bactive\b.*\bdays?\b|\bdormant\b/)) return num('event.customer.last_active_days');
   if (has(/\baccount\b.*\b(?:opened|age|old)\b|\bopened\b|\baccount age\b|\bdays old\b/) && has(/\bdays?\b/)) return num('event.customer.account_age_days');
@@ -485,7 +485,7 @@ function recBuiltinsAndFields(st) {
     if (c) return { fact: 'event.entry_mode', ...c };
   }
   if (has(/\blog ?in\b|\blogin\b|\blogged\b|\bsuccess\b/) && has(/\bfail\w*|\bsucce\w+|\bworked\b|\bsuccessful\b|\bunsuccessful\b|\bsuccess\b/)) {
-    const typed = polarityFromText(st);
+    const typed = takeComparisonLite(st);
     if (typed) return { fact: 'event.success', ...typed };
     const bad = /\bfail\w*|\bunsuccessful\b|\bnot (?:successful|work\w*|succe\w+)\b|\bdid not work\b/.test(t);
     return { fact: 'event.success', op: 'eq', value: !bad };
@@ -579,6 +579,10 @@ function readOnce(raw, quotes) {
     }
     Object.assign(st, saved);
   }
+  if (result && incomplete && !/^(?:f\.|UNDEFINED)/.test(result.fact)) {
+    result.unsure = true;
+    result.why = 'a measurement was meant but its subject is missing';
+  }
   if (!result) {
     // nothing in the table: a missing fact
     const cmp = takeComparison(st);
@@ -608,9 +612,12 @@ export function readLeaf(text, env) {
   const first = readOnce(text, env.quotes);
   const good = (r) => r.cond && r.cond.fact !== 'UNDEFINED' && !(r.problems && r.problems.length);
   if (good(first)) return { cond: first.cond, problems: [], text };
-  const ctxs = [...(env.ctx || []).slice().reverse(), ...(env.sentenceCtx || [])];
+  const all = [...(env.ctx || []).slice().reverse(), ...(env.sentenceCtx || [])].filter(Boolean);
+  const ctxs = all.length > 1 ? [all.join(' '), ...all] : all;
   if (env.prevText) ctxs.push(stripValues(env.prevText));
-  for (const c of ctxs) {
+  const known = (c) => c.split(/\s+/).filter((w) => !/^[a-z]+$/.test(w) || KNOWN_WORDS.has(w)).join(' ');
+  for (const c0 of ctxs) {
+    const c = known(c0 || '');
     if (!c) continue;
     const merged = readOnce(`${text} ${c}`, env.quotes);
     if (good(merged)) return { cond: merged.cond, problems: [], text: `${text} ${c}` };
