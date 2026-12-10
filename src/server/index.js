@@ -17,6 +17,7 @@ if (process.env.RENDER_EXTERNAL_URL) {
 }
 
 const port = process.env.PORT || 3000;
-createApp({ compileRuleset, createNight }).listen(port, '0.0.0.0', () => {
+const deploymentCommit = process.env.RENDER_GIT_COMMIT;
+createApp({ compileRuleset, createNight, deploymentCommit }).listen(port, '0.0.0.0', () => {
   console.log(`Night Watch listening on port ${port}`);
 });

@@ -36,17 +36,20 @@ async function handleDecide(req, res, sequencer) {
   return sendJson(res, reply.status, reply.text);
 }
 
-async function handleRequest(req, res, sequencer) {
+async function handleRequest(req, res, sequencer, deploymentCommit) {
   const path = req.url.split('?')[0];
-  if (req.method === 'GET' && path === '/health') return sendJson(res, 200, '{"status":"ok"}');
+  if (req.method === 'GET' && path === '/health') {
+    if (deploymentCommit) res.setHeader('X-Night-Watch-Commit', deploymentCommit);
+    return sendJson(res, 200, '{"status":"ok"}');
+  }
   if (req.method === 'POST' && path === '/decide') return handleDecide(req, res, sequencer);
   return sendError(res, 404, 'NOT_FOUND');
 }
 
-export function createApp({ compileRuleset, createNight }) {
+export function createApp({ compileRuleset, createNight, deploymentCommit }) {
   const sequencer = createSequencer({ compileRuleset, createNight });
   const server = createServer((req, res) => {
-    handleRequest(req, res, sequencer).catch((error) => {
+    handleRequest(req, res, sequencer, deploymentCommit).catch((error) => {
       console.error('Unexpected error:', error);
       sendError(res, 500, 'INTERNAL_ERROR');
     });

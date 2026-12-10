@@ -7,7 +7,7 @@ Night Watch is a real-time fraud-rule API for a fictional bank. It reads the ban
 
 **Live URL:** https://night-watch-ruet-ahs.onrender.com (the base URL; `GET https://night-watch-ruet-ahs.onrender.com/health` and `POST https://night-watch-ruet-ahs.onrender.com/decide`)
 
-**Submitted version:** the git tag `submission`.
+**Handover and submission checklist:** [docs/HANDOVER.md](docs/HANDOVER.md).
 
 ## Run and test from a clean checkout
 
@@ -28,10 +28,11 @@ curl http://localhost:3000/health
 
 It should print `{"status":"ok"}`.
 
-Our own grader plays a practice night against a running server. It needs Python 3. Not yet merged into `main`.
+The repository's grader replays the official practice night and can also generate test nights. It needs Python 3.
 
 ```
-python grader/play.py --url http://localhost:3000
+python grader/play.py --url http://localhost:3000 --night0
+python grader/play.py --url http://localhost:3000 --nights 20 --seed 1
 ```
 
 ## Check the result in one minute
@@ -65,7 +66,7 @@ curl -s -X POST "$URL/decide" -H "content-type: application/json" -d @- <<EOF
 EOF
 ```
 
-What the Problem Statement says the answers must be (checked by hand from the documents; **not yet run against our server**):
+Expected responses under the Problem Statement:
 
 - Requests 1 and 2: `{"decision":"ACK","reason_codes":["NONE"],"matched_rules":[],"actions":[]}`.
 - Request 3: `"decision":"DECLINE"`, `"reason_codes":["ACCOUNT_TAKEOVER"]`, `"matched_rules":["R-ATO-02"]`, `"actions":[{"type":"FREEZE","account_id":"A-113"}]`, `"balance_after":80000`, plus `facts` and an `explanation`.
@@ -102,3 +103,4 @@ More detail is in `docs/ARCHITECTURE.md`. Rules, deadlines and open questions ar
 - Claude Code, with Claude Opus 5.5 (planning and review) and Claude Sonnet 5.5 (building)
 - Google Gemini (also used inside the product as the backup rule reader)
 - GPT Astra
+- OpenAI Codex (parser improvements, verification, and teammate handover)

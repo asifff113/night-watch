@@ -11,7 +11,7 @@ const EVENT_CUES = [
   ['BILL_PAY', /bill payments?/i],
   ['TRANSFER', /\btransfers?\b/i],
   ['LOGIN', /\blog-?ins?\b|log(?:ged|ging)? in\b|login attempts?/i],
-  ['SIM_SWAP', /\bSIM(?: card)? (?:swaps?|swapped|replaced|replacement)|SIM was (?:swapped|replaced)/i],
+  ['SIM_SWAP', /\bSIM(?: card)? (?:swaps?|swapped|replaced|replacement|was (?:last )?(?:swapped|replaced))/i],
   ['DEVICE_CHANGE', /device (?:changes?|was changed|changed)|changed (?:their|the|his|her) device/i],
   ['PASSWORD_RESET', /password (?:resets?|was reset|reset)|reset (?:their|the|his|her) password/i],
 ];
@@ -37,7 +37,7 @@ const FIELD_CUES = [
   [/calendar days|first paid[^.]*\bdays?\b|\bdays?\b[^.]*first paid/i, 'counterparty.first_seen_days'],
   [/last active/i, 'event.customer.last_active_days'],
   [/(?:account|it) (?:was |is )?opened|account age|\bdays? old\b|account is[^.]*old/i, 'event.customer.account_age_days'],
-  [/average monthly|monthly (?:average|outgoing)/i, 'event.customer.avg_monthly_out'],
+  [/average monthly|monthly (?:average|outgoing)|sends? out in an average month/i, 'event.customer.avg_monthly_out'],
   [/could still spend|available balance|\bbalance\b/i, 'account.balance'],
   [/\bhour\b|o'clock|\bclock\b/i, 'txn.hour'],
   [/first[- ]paid date|date[^.]*first paid|first[- ]seen/i, 'event.counterparty.first_seen'],
@@ -45,7 +45,7 @@ const FIELD_CUES = [
   [/confirmed[^.]*fraud/i, 'counterparty.confirmed_fraud'],
   [/(?:saved|being saved|beneficiary)[^.]*\bbank\b|\bbank\b[^.]*(?:being saved|beneficiary)/i, 'event.beneficiary.bank'],
   [/(?:saved|being saved|beneficiary)[^.]*\bname\b|\bname\b[^.]*(?:being saved|beneficiary)/i, 'event.beneficiary.name'],
-  [/(?:saved|being saved)[^.]*\baccount\b|beneficiary[^.]*\baccount\b/i, 'event.beneficiary.account_id'],
+  [/(?:saved|being saved)[^.]*\baccount\b|beneficiary[^.]*\baccount\b|account (?:of the saved payee|saved as a payee)/i, 'event.beneficiary.account_id'],
   [/payee'?s? bank|bank of the payee|payee bank/i, 'event.counterparty.bank'],
   [/payee'?s? name|name of the payee/i, 'event.counterparty.name'],
   [/payee'?s? account|payee account|account of the payee/i, 'event.counterparty.account_id'],
@@ -56,22 +56,23 @@ const FIELD_CUES = [
   [/\bagent\b/i, 'event.agent_id'],
   [/kind of bill|bill category|type of bill|biller category|what kind of bill/i, 'event.biller_category'],
   [/entry mode|how the card was used/i, 'event.entry_mode'],
-  [/salary (?:was )?paid|paid the salary|salary source|source of the salary/i, 'event.source'],
+  [/salary (?:was )?paid|paid the salary|salary source|source of the salary|payer of the salary/i, 'event.source'],
   [/remittance (?:came|was sent|originated)|source country|country the remittance/i, 'event.source_country'],
   [/\brail\b/i, 'event.rail'],
   [/\bmemo\b/i, 'event.memo'],
   [/reset method|method (?:of|used)|\bmethod\b/i, 'event.method'],
-  [/old device|device before/i, 'event.old_device_id'],
+  [/old device|previous device|device before/i, 'event.old_device_id'],
   [/new device|device after/i, 'event.new_device_id'],
   [/device (?:used|identifier|id)\b|which device/i, 'event.device_id'],
   [/\bsegment\b/i, 'event.customer.segment'],
   [/age band|age group/i, 'event.customer.age_band'],
-  [/kind of event|event type|type of event|event is\b/i, 'event.type'],
-  [/sequence number|\bseq\b|judged|refers to/i, 'event.ref_seq'],
-  [/verdict/i, 'event.verdict'],
+  [/kind of (?:this |the )?event|event type|type of (?:this |the )?event|event is\b/i, 'event.type'],
+  [/sequence number|\bseq\b|position of the earlier event|judged|refers to/i, 'event.ref_seq'],
+  [/verdict|what the analysts decided/i, 'event.verdict'],
+  [/\bplace\b[^.;]*\b(?:is exactly|exactly matches) (?:their|the customer's) (?:usual|home) (?:city|district|place)/i, 'txn.geo_is_home'],
   [/usual (?:city|district|place)|home (?:city|geo)|customer's usual/i, 'event.customer.home_geo'],
   [/\b(?:place|location|geo)\b|where (?:this|the|it)/i, 'event.geo'],
-  [/customer(?:'s)? (?:identifier|id)\b/i, 'event.customer.id'],
+  [/customer(?:'s)? (?:identifier|id)\b|(?:identifier|id) of the customer\b/i, 'event.customer.id'],
   [/account (?:identifier|id)\b|customer's own account/i, 'event.account_id'],
   [/\bamount\b/i, 'event.amount'],
   [/login (?:succeeded|worked|success)|login was successful/i, 'event.success'],
@@ -100,7 +101,7 @@ function describeText(text) {
   if (/\b(?:sum|total|totals|totalled|totaled|add up|adds up)\b/i.test(t)) d.how = 'sum';
   else if (/\b(?:largest|biggest|highest|maximum)\b/i.test(t)) d.how = 'max';
   else if (/\b(?:distinct|different|unique)\b/i.test(t)) d.how = 'distinct';
-  else if (/\bminutes?\b[^.]*\b(?:ago|since|passed)\b|\bsince\b|\bago\b|minutes? figure|elapsed/i.test(t) && !/\bdays?\b/i.test(t)) d.how = 'minutes';
+  else if (/\bminutes?\b[^.]*\b(?:ago|since|passed|from the latest)\b|\bsince\b|\bago\b|minutes? figure|elapsed/i.test(t) && !/\bdays?\b/i.test(t)) d.how = 'minutes';
   else if (/\b(?:memo|method|new device|device [^.]*moved)\b/i.test(t) && /\b(?:latest|most recent|last)\b/i.test(t)) d.how = 'last';
   else if (/\b(?:count|number of|how many|times)\b/i.test(t)) d.how = 'count';
 
@@ -116,7 +117,7 @@ function describeText(text) {
 
   const key = KEY_CUES.find(([, re]) => re.test(t));
   d.key = key ? key[0] : null;
-  if (/counting (?:only )?(?:this|the current)|including (?:this|the current)|(?:this|the current) (?:event|one) counted too|counted too|(?:this|the current) event counts|also counts/i.test(t)
+  if (/_INCLUDE_CURRENT_|counting (?:only )?(?:this|the current)|including (?:this|the current)|(?:this|the current) (?:event|one) (?:counted(?: too)?|included|counts)|counted too|also counts/i.test(t)
     && !/not counting|excluding|not including/i.test(t)) d.inc = true;
   else d.inc = false;
 
@@ -128,22 +129,21 @@ function describeText(text) {
     else if (/\bdevices?\b/i.test(t)) d.of = 'device_id';
     else if (/\bcustomers?\b/i.test(t) && !/this customer/i.test(t)) d.of = 'customer.id';
     else d.of = 'account_id';
-    if (/\bcustomers\b/i.test(t)) d.of = 'customer.id';
+    if (/\b(?:distinct|different|unique)\s+customers\b/i.test(t)) d.of = 'customer.id';
   } else if (d.how === 'last') {
     d.of = /\bmemo\b/i.test(t) ? 'memo' : /\bmethod\b/i.test(t) ? 'method' : 'new_device_id';
     if (/\bmemo\b/i.test(t) && !d.types.size) d.types.add('TRANSFER');
   } else {
     d.of = 'amount';
   }
-  d.leftoverNumbers = /\d/.test(t.replace(/\b\d+\s+minutes?\b/i, ''));
   return d;
 }
 
 // Fill gaps in an "elliptical" description ("the count", "the largest amount among them") from the one before it.
 function inherit(d, before) {
   if (!before) return d;
-  const bare = !d.types.size && !d.how && !d.cueFact;
-  const elliptical = !d.types.size && (d.how || bare || (d.cueFact === 'event.amount' && d.how));
+  const elliptical = !d.types.size && (d.how || d.window !== null)
+    && (!d.cueFact || d.cueFact === 'event.amount');
   if (!elliptical) return d;
   const merged = { ...d };
   if (!merged.how) merged.how = before.how;
@@ -194,7 +194,7 @@ export function readMeasure(text, cue, before) {
   if (d.how && d.types.size) {
     const name = findFeature(d);
     if (name) return { ...resolved, fact: name, sure: true };
-    return { ...resolved, fact: 'UNDEFINED', sure: !d.leftoverNumbers || true };
+    return { ...resolved, fact: 'UNDEFINED', sure: false };
   }
   if (d.cueFact) return { ...resolved, fact: d.cueFact, sure: true };
   return { ...resolved, fact: 'UNDEFINED', sure: false };

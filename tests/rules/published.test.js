@@ -50,3 +50,27 @@ test('odd wording never throws', () => {
     assert.ok(rule.when && rule.then);
   }
 });
+
+test('parentheses keep nested conditions together and a historical success filter stays inside the feature', () => {
+  const { when, sure } = readRule(
+    'When either (both the amount is 50000 or more and the place where this event was made is exactly the customer\'s usual city or district is equal to false) '
+    + 'or (the number of earlier logins whose success equals false of the same customer in the 20 minutes before this one is at least 3), hold it as an account takeover and keep checking the rest.',
+  );
+  assert.equal(sure, true);
+  assert.deepEqual(when, { any: [
+    { all: [
+      { fact: 'event.amount', op: 'gte', value: 50000 },
+      { fact: 'txn.geo_is_home', op: 'eq', value: false },
+    ] },
+    { fact: 'f.failed_logins_20m', op: 'gte', value: 3 },
+  ] });
+});
+
+test('a window that counts the current transfer uses the inclusive sender feature', () => {
+  const { when, sure } = readRule(
+    'When the number of different sending accounts among earlier transfers of the same payee account during the 30 minutes before this event '
+    + '(both ends of the window included, with this event counting too if it qualifies) is at least 4, decline it as mule activity and keep checking the rest.',
+  );
+  assert.equal(sure, true);
+  assert.deepEqual(when, { fact: 'f.cp_senders_30m', op: 'gte', value: 4 });
+});

@@ -67,7 +67,7 @@ def wait_health(conn, secs=90):
     t0 = time.time()
     while time.time() - t0 < secs:
         st, js, _, _ = conn.request("GET", "/health", timeout=3)
-        if st == 200:
+        if st == 200 and js == {"status": "ok"}:
             return True
         time.sleep(0.5)
     return False
@@ -556,4 +556,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="backslashreplace")
     sys.exit(main())

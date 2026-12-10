@@ -52,15 +52,19 @@ function listAt(s, i, quotes) {
   let pos = i + skip;
   const empty = EMPTY_LIST.exec(s.slice(pos));
   if (empty) return { items: [], end: pos + empty[0].length };
+  const itemAt = (position) => {
+    const article = /^(?:a|an)\s+/i.exec(s.slice(position));
+    return article ? enumWordAt(s, position + article[0].length) : valueAt(s, position, quotes);
+  };
   const items = [];
   for (;;) {
-    const item = valueAt(s, pos, quotes);
+    const item = itemAt(pos);
     if (!item) break;
     items.push(item.value);
     pos = item.end;
     const sep = /^\s*(?:;|,\s*(?:and |or )?|(?:and|or) )\s*/.exec(s.slice(pos));
     if (!sep) break;
-    const next = valueAt(s, pos + sep[0].length, quotes);
+    const next = itemAt(pos + sep[0].length);
     if (!next) break;
     pos += sep[0].length;
   }
@@ -78,7 +82,7 @@ const PREFIXES = [
   { op: 'neq', re: /(?:\b(?:is|are|was|were)\s+)?\b(?:not equal to|something other than|other than|different from)\s+/gi, kind: 'value', nullOk: true },
   { op: 'neq', re: /\b(?:does|do|did) not equal\s+/gi, kind: 'value', nullOk: true },
   { op: 'neq', re: /\b(?:is|are|was|were)\s+not\s+(?!the case)/gi, kind: 'value' },
-  { op: 'in', re: /(?:\b(?:is|are|was)\s+)?\bone of\s+(?:these|the following|the values|the words|the options)?\s*:?\s*/gi, kind: 'list' },
+  { op: 'in', re: /(?:\b(?:is|are|was)\s+)?\bone of\s+(?:(?:these|the following|the values|the words|the options)(?: segments)?\b)?\s*:?\s*/gi, kind: 'list' },
   { op: 'not_in', re: /(?:\b(?:is|are|was)\s+)?\bnone of\s+(?:these|the following|the values|the words|the options)?\s*:?\s*/gi, kind: 'list' },
   { op: 'contains_any', re: /\b(?:contains?|includes?)\s+any of\s+(?:these|the following|the words)?\s*,?\s*(?:ignoring case)?\s*:?\s*/gi, kind: 'list' },
 ];
@@ -134,13 +138,15 @@ const STATEMENTS = [
   { re: /\b(?:(?:a|the) )?(?:new payee|payee (?:is|being) new|payee (?:that )?is new|first-time payee)\b(?: to (?:the|this) customer)?/gi, make: () => ({ fact: 'counterparty.is_new', value: true, yesNo: true }) },
   { re: /\bnever paid\b(?: (?:this|that|the) (?:payee|beneficiary|account)| them| before)*/gi, make: () => ({ fact: 'counterparty.is_new', value: true, yesNo: true }) },
   { re: /\b(?:has|have) (?:already )?paid (?:this payee |them |the payee )?before\b/gi, make: () => ({ fact: 'counterparty.is_new', value: false, yesNo: true }) },
-  { re: /\b(?:analysts|analyst team) (?:have |has )?confirmed (?:this|the) payee as a fraudster\b|\bconfirmed (?:as )?(?:a )?fraudster\b/gi, make: () => ({ fact: 'counterparty.confirmed_fraud', value: true, yesNo: true }) },
+  { re: /\b(?:analysts|analyst team) (?:have |has )?confirmed (?:this|the) payee as a fraudster\b|\bconfirmed (?:as )?(?:a )?fraudster\b(?: by the analysts)?/gi, make: () => ({ fact: 'counterparty.confirmed_fraud', value: true, yesNo: true }) },
   { re: /\b(?:place|event|payment|transaction)? ?(?:took place|happened|was made|is made|occurred) in the customer's usual (?:city\/district|city|district|place)\b|\b(?:the )?place is (?:exactly )?the customer's usual (?:city\/district|city|district|place)\b/gi, make: () => ({ fact: 'txn.geo_is_home', value: true, yesNo: true }) },
   { re: /\blogin(?: attempt)? (?:succeeded|worked|was successful)\b/gi, make: () => ({ fact: 'event.success', value: true, yesNo: true }) },
   { re: /\blogin(?: attempt)? (?:failed|was unsuccessful|did not work)\b/gi, make: () => ({ fact: 'event.success', value: false, yesNo: true }) },
   { re: /\b(?:sent|made|going|carried)? ?(?:by|over|via|through|on) (?:the )?(NPSB|BEFTN|RTGS)(?: rail)?\b/gi, make: (m) => ({ fact: 'event.rail', value: m[1].toUpperCase() }) },
   { re: /\bthe (?:transfer )?rail is (NPSB|BEFTN|RTGS|internal)\b/gi, make: (m) => ({ fact: 'event.rail', value: upper(m[1]) }) },
   { re: /\ban internal transfer\b/gi, make: () => ({ fact: 'event.rail', value: 'INTERNAL' }) },
+  { re: /\b(?:sent|made|carried) (?:by|via|over|through|on) the internal rail\b/gi, make: () => ({ fact: 'event.rail', value: 'INTERNAL' }) },
+  { re: new RegExp(`\\bcustomer (?:is|was) (?:an? )?${SEGMENT}\\b`, 'gi'), make: (m) => ({ fact: 'event.customer.segment', value: upper(m[1]) }) },
   { re: new RegExp(`\\bsegment (?:is|was) (?:an? |the )?${SEGMENT}\\b`, 'gi'), make: (m) => ({ fact: 'event.customer.segment', value: upper(m[1]) }) },
   { re: new RegExp(`\\b(?:belongs to|is in|in) the ${SEGMENT}(?: customers?)?(?: segment)?\\b`, 'gi'), make: (m) => ({ fact: 'event.customer.segment', value: upper(m[1]) }) },
   { re: new RegExp(`\\b(?:is|are) (?:an? )?${SEGMENT} customers?\\b|\\b${SEGMENT} customers?\\b`, 'gi'), make: (m) => ({ fact: 'event.customer.segment', value: upper(m[1] ?? m[2]) }) },
@@ -179,13 +185,13 @@ function dropOverlaps(list) {
   return kept;
 }
 
-// A yes/no statement followed by "is true", "is false", "equals the number 1" takes that comparison.
+// An explicit comparison after a yes/no phrase applies to that fact.
 function mergeYesNo(list, s) {
   const out = [];
   for (let i = 0; i < list.length; i++) {
     const a = list[i];
     const b = list[i + 1];
-    if (a.kind === 'statement' && a.yesNo && b && b.kind === 'compare' && (b.op === 'eq' || b.op === 'neq')
+    if (a.kind === 'statement' && a.yesNo && b?.kind === 'compare'
       && /^[\s,]*$/.test(s.slice(a.end, b.start))) {
       out.push({ start: a.start, end: b.end, kind: 'statement', fact: a.fact, op: b.op, value: b.value });
       i++;
