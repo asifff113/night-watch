@@ -1,5 +1,6 @@
 node_modules/
 __pycache__/
+grader/rules_map.json
 .env
 .env.*
 .claude/
