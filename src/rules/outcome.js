@@ -1,7 +1,7 @@
 // Step 2: find the outcome (decision, reason, freeze, stop) wherever it sits in the text,
 // cut it out, and hand back what is left: the condition.
 
-const GLUE = String.raw`(?:(?:[,;.]|\band\b|\bthen\b|\balso\b|\bplus\b|\bso\b|\bwith\b|\bbut\b)\s*)*`;
+const GLUE = String.raw`(?:(?:[,;.]|\band\b|\bthen\b|\balso\b|\bplus\b|\bso\b|\bwith\b|\bbut\b|\bplease\b|\b(?:you|we|they|the desk)\s+(?:should|must|can|will|shall|may|are to)\b)\s*)*`;
 
 const STOP_NEGATION = String.raw`(?:do not|does not|never|no need to|need not|should not|must not|will not|without|not to)`;
 const CHECK_VERB = String.raw`(?:check|checking|evaluate|evaluating|look at|looking at|run|running|apply|applying|consider|considering|process|processing|read|reading|test|testing|go through|continue)`;
@@ -9,6 +9,11 @@ const RULE_WORDS = String.raw`(?:\s+(?:any|the|all|more|further|other|others|lat
 
 const STOP_TRUE = new RegExp(
   GLUE + String.raw`\b${STOP_NEGATION}\s+(?:to\s+)?${CHECK_VERB}\b${RULE_WORDS}`,
+  'g',
+);
+// "no further rules should be checked"
+const STOP_TRUE_3 = new RegExp(
+  GLUE + String.raw`\bno\s+(?:further|more|other|later|remaining|subsequent|additional)\s+rules?\s+(?:should|must|will|are to|need to|shall|is to)?\s*(?:be\s+)?(?:checked|evaluated|run|applied|considered|processed)\b`,
   'g',
 );
 const STOP_TRUE_2 = new RegExp(
@@ -104,7 +109,7 @@ function cutDecision(s) {
 }
 
 const LEAD = String.raw`(?:if|when|whenever|once|as soon as|in case|provided(?: that)?|where|every time|each time|in the event that|assuming|given that|so long as|on condition that|then|so|and|that|should|do (?:this|so|that|it)|apply (?:this|it)(?: rule)? (?:if|when)|this (?:rule )?(?:applies|happens|fires|matches) (?:if|when)|it is true that|it is true|if it is true that)`;
-const TAIL = String.raw`(?:then|so|and|in that case|in this case|that matches|once that matches|once this matches|once it matches|when that matches|when this matches|if so|on a match|when that happens|when this happens|if all this holds|if that holds|when it matches|should it match|in either case|too|as well)`;
+const TAIL = String.raw`(?:then|so|and|(?:that|this|it) matches|once matched|if it matches|in that case|in this case|that matches|once that matches|once this matches|once it matches|when that matches|when this matches|if so|on a match|when that happens|when this happens|if all this holds|if that holds|when it matches|should it match|in either case|too|as well)`;
 
 export function cleanGlue(s) {
   let prev;
@@ -130,6 +135,11 @@ export function extractOutcome(text) {
     stop = false;
   }
   let r = cutAll(s, STOP_TRUE);
+  if (r.found) {
+    stop = true;
+    s = r.text;
+  }
+  r = cutAll(s, STOP_TRUE_3);
   if (r.found) {
     stop = true;
     s = r.text;

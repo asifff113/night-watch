@@ -490,7 +490,7 @@ function recBuiltinsAndFields(st) {
     const bad = /\bfail\w*|\bunsuccessful\b|\bnot (?:successful|work\w*|succe\w+)\b|\bdid not work\b/.test(t);
     return { fact: 'event.success', op: 'eq', value: !bad };
   }
-  if (has(/\bmethod\b/)) return num('event.method');
+  if (has(/\bmethod\b/) || (/QV/.test(t) && has(/\breset\b.*\b(?:by|using|via|through|with)\b/))) return num('event.method');
   if (has(/\bold device\b|\bdevice before\b|\bprevious device\b/)) return num('event.old_device_id');
   if (has(/\bnew device\b|\bdevice after\b/)) return num('event.new_device_id');
 
@@ -518,6 +518,7 @@ function recBuiltinsAndFields(st) {
   if (has(/\b(?:place|location|geo|city|district|where)\b/)) return num('event.geo');
   if (has(/\baccount\b.*\b(?:id|identifier|number)\b|\baccount\b.*QV|\bQV.*\baccount\b/)) return num('event.account_id');
   if (has(/\bamount\b|\bworth\b|\bhow much\b/)) return num('event.amount');
+  if (/^\s*(?:the\s+)?customer\s+(?:is|equals?|is not|is not equal to)\s+(?:the string\s+)?QV[A-Z]+\s*$/.test(t)) return num('event.customer.id');
   return null;
 }
 
@@ -525,7 +526,8 @@ function recEventType(st) {
   const t = st.t;
   const types = findTypes(t);
   const isTypeTalk = /\b(?:kind|type) of (?:event|transaction|activity)\b|\bevent type\b|\bevent kind\b|\bit is (?:a|an)\b|\bthis is (?:a|an)\b|\bthe event is\b|\bevent is (?:a|an)\b/.test(t);
-  if (!types.length && !/\b(?:kind|type) of (?:event|transaction)\b|\bevent type\b/.test(t)) return null;
+  const typeWords = /\b(?:kind|type) of (?:event|transaction)\b|\bevent type\b/.test(t) || (/emptylist/.test(t) && /\bevent\b/.test(t));
+  if (!types.length && !typeWords) return null;
   if (!isTypeTalk && !(types.length && st.t.replace(/[^a-z ]/g, '').trim().split(/\s+/).length <= 12)) return null;
   const empty = /emptylist/.test(t);
   const setM = /\b(?:one|none) of\b/.test(t);

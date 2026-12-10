@@ -13,11 +13,15 @@ const COUNT_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, 2: 2
 // words that follow "all of these" / "three things" and only say "they hold"
 const HOLDS = String.raw`(?:\s+(?:come together|are all true|all hold|hold together|hold|holds|are true|is true|are met|is met|all apply|apply|applies|together|happen together|have to be true|has to be true|have to hold|have to be met|have to be satisfied|must (?:all )?(?:hold|be true|be met|be satisfied)|need to (?:be true|hold|be met)|are satisfied|is satisfied))*`;
 
-const ARTICLE =String.raw`(?:(?:a|an|the|any|other)\s+)?`;
+const ARTICLE = String.raw`(?:(?:a|an|the|any|other)\s+)?`;
+// after the first item "the" would start a new condition ("a login, the login failed"), so it is not allowed
+const ARTICLE_NOT_THE = String.raw`(?:(?:a|an|any|other)\s+)?`;
 const SEP = String.raw`(?:\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+)`;
+// a window said before the thing it limits: "In the 10 minutes before this one, the account ..."
+const WINDOW_ONLY = /^(?:(?:in|within|over|during|throughout|across|for)\s+)?(?:the\s+)?(?:(?:last|past|previous|preceding|prior)\s+)?\d+\s*(?:minutes?|mins?|hours?)(?:\s+(?:before|prior to|preceding)\s+(?:this|the current)\s+\w+)?$/;
 
 function joinList(s, itemSrc) {
-  const re = new RegExp(`${ARTICLE}(?:${itemSrc})(?:${SEP}${ARTICLE}(?:${itemSrc}))+`, 'g');
+  const re = new RegExp(`${ARTICLE}(?:${itemSrc})(?:${SEP}${ARTICLE_NOT_THE}(?:${itemSrc}))+`, 'g');
   return s.replace(re, (m) => ' ' + m.replace(new RegExp(SEP, 'g'), ' + ') + ' ');
 }
 
@@ -42,11 +46,11 @@ function tidyForLogic(s, markerCtx) {
 
   // how the current event is counted
   t = t.replace(
-    /[,]?\s*\b(?:counting|including|inclusive of|and counting)\s+(?:the\s+)?(?:current|present)\s+(?:event|one|transaction|payment)(?:\s+if\s+it\s+qualifies)?(?:\s+too)?(?:\s*,(?=\s*(?:is|are|was|were|equals?|does|do|exceeds?)\b))?/g,
+    /[,]?\s*(?<!not\s)(?<!without\s)\b(?:counting|including|inclusive of|and counting)\s+(?:the\s+)?(?:current|present)\s+(?:event|one|transaction|payment)(?:\s+if\s+it\s+qualifies)?(?:\s+too)?(?:\s*,(?=\s*(?:is|are|was|were|equals?|does|do|exceeds?)\b))?/g,
     ' withcurrent ',
   );
   t = t.replace(
-    /[,]?\s*\b(?:counting|including)\s+(?:this|it)\s+(?:one|event|payment|transaction|transfer)(?:\s+too|\s+as well|\s+itself)?(?:\s*,(?=\s*(?:is|are|was|were|equals?|does|do|exceeds?)\b))?/g,
+    /[,]?\s*(?<!not\s)(?<!without\s)\b(?:counting|including)\s+(?:this|it)\s+(?:one|event|payment|transaction|transfer)(?:\s+too|\s+as well|\s+itself)?(?:\s*,(?=\s*(?:is|are|was|were|equals?|does|do|exceeds?)\b))?/g,
     ' withcurrent ',
   );
   t = t.replace(/[,]?\s*\bthis (?:one|event) (?:included|too|as well|counted(?: too| as well)?|also counts?)\b(?:\s*,(?=\s*(?:is|are|was|were|equals?|does|do|exceeds?)\b))?/g, ' withcurrent ');
@@ -274,6 +278,12 @@ export function parseLogic(text) {
       const prefix = leafText;
       if (tokens[i] === ',') i++;
       return withCtx(prefix, () => parseItem());
+    }
+    if (WINDOW_ONLY.test(leafText) && tokens[i] === ',') {
+      i++;
+      const following = parseItem();
+      if (following && following.leaf !== undefined) following.leaf = `${leafText} ${following.leaf}`;
+      return following;
     }
     return { leaf: leafText, ctx: ctxStack.slice() };
   }
