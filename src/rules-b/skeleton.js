@@ -21,32 +21,17 @@ function findSplit(gap) {
 }
 
 // Group words at the start of a condition's head (and in a "...:" preface before it).
-const NOT_WORDS = /\b(?:it is not the case that|not the case that)\b/i;
+const OPENERS = /\b(it is not the case that|not the case that)\b|\b(both|all of|all (?:three|two|four)|(?:two|three|four|five|six) things?)\b|\b(either|any one|any of these|any)\b/gi;
 function openersOf(head) {
-  const tokens = [];
-  let body = head;
   const colon = head.lastIndexOf(':');
-  if (colon >= 0) {
-    const preface = head.slice(0, colon + 1);
-    body = head.slice(colon + 1);
-    const found = [];
-    const add = (re, make) => { const m = re.exec(preface); if (m) found.push({ at: m.index, tk: make(m) }); };
-    add(NOT_WORDS, () => ({ t: 'open', kind: 'not' }));
-    add(/\b(?:both|all)\b/i, () => ({ t: 'open', kind: 'and', list: true }));
-    add(/\b(?:two|three|four|five|six) things?\b/i, () => ({ t: 'open', kind: 'and', list: true }));
-    add(/\b(?:either|any(?: one)?)\b/i, () => ({ t: 'open', kind: 'or', list: true }));
-    found.sort((a, b) => a.at - b.at);
-    tokens.push(...found.map((f) => f.tk));
+  const tokens = [];
+  for (const m of head.matchAll(OPENERS)) {
+    const list = colon > m.index; // "all of these hold: ..." owns a ";" list
+    if (m[1]) tokens.push({ t: 'open', kind: 'not' });
+    else if (m[2]) tokens.push({ t: 'open', kind: 'and', list });
+    else tokens.push({ t: 'open', kind: 'or', list });
   }
-  for (;;) {
-    let m;
-    if ((m = /^\s*(?:it is not the case that|not the case that)\s*/i.exec(body))) tokens.push({ t: 'open', kind: 'not' });
-    else if ((m = /^\s*(?:both|all)\b(?:\s+of (?:these|those|them))?[\s,]*/i.exec(body))) tokens.push({ t: 'open', kind: 'and' });
-    else if ((m = /^\s*(?:either|any)\b(?:\s+of (?:these|those|them))?[\s,]*/i.exec(body))) tokens.push({ t: 'open', kind: 'or' });
-    else break;
-    body = body.slice(m[0].length);
-  }
-  return { tokens, body };
+  return { tokens, body: head };
 }
 
 function leafNode(a, text, cue, before) {
@@ -76,6 +61,7 @@ export function readCondition(rest, quotes) {
       else { hi = anchors[i + 1].start; sep = { t: 'sep', op: null, semi: false }; regions.push(hi); }
     }
     const { tokens: opens, body } = openersOf(rest.slice(lo, a.start));
+    // (the whole head, preface included, is read: "both totals must qualify:" may carry the measure)
     const text = `${body} ${rest.slice(a.end, hi)}`;
     const leaf = leafNode(a, text, a.cue, before);
     if (leaf.desc && a.kind === 'compare') before = leaf.desc;

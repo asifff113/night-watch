@@ -83,6 +83,8 @@ const PREFIXES = [
   { op: 'contains_any', re: /\b(?:contains?|includes?)\s+any of\s+(?:these|the following|the words)?\s*,?\s*(?:ignoring case)?\s*:?\s*/gi, kind: 'list' },
 ];
 
+const GROUP_TALK = /\b(?:these|those|all|both|they|them|that|it|things?|parts?|three|two|four|conditions?)\s+$/i;
+
 function compareAnchors(s, quotes) {
   const found = [];
   for (const p of PREFIXES) {
@@ -93,6 +95,8 @@ function compareAnchors(s, quotes) {
         if (list) found.push({ start: m.index, end: list.end, op: p.op, value: list.items, kind: 'compare' });
       } else {
         const v = valueAt(s, at, quotes, p);
+        // "both of these are true:" is grouping talk, not a comparison with true
+        if (v && p.bare && typeof v.value === 'boolean' && GROUP_TALK.test(s.slice(0, m.index))) continue;
         if (v) found.push({ start: m.index, end: v.end, op: p.op, value: v.value, kind: 'compare' });
       }
     }
@@ -192,7 +196,14 @@ function mergeYesNo(list, s) {
 
 export function findAnchors(s, quotes) {
   const all = [...statementAnchors(s), ...compareAnchors(s, quotes)];
-  const merged = mergeYesNo(dropOverlaps(all), s);
+  const kept = dropOverlaps(all);
+  // A quoted value no comparison claimed ("paid by "X"", "came from "AE"") is an equals.
+  for (const m of s.matchAll(/<q(\d+)>/g)) {
+    if (kept.some((a) => m.index >= a.start && m.index < a.end)) continue;
+    kept.push({ start: m.index, end: m.index + m[0].length, op: 'eq', value: quotes[Number(m[1])], kind: 'compare' });
+  }
+  kept.sort((a, b) => a.start - b.start);
+  const merged = mergeYesNo(kept, s);
   for (const a of merged) {
     if (a.kind !== 'statement' || a.group) continue;
     if (a.op) continue;

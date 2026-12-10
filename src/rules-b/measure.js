@@ -22,7 +22,7 @@ const KEY_CUES = [
   ['card_id', /\b(?:this|the|that|same)\s+(?:same\s+)?card\b/i],
   ['device_id', /\b(?:this|the|that|same)\s+(?:same\s+)?device\b/i],
   ['account_id', /\b(?:this|the|that|same)\s+(?:same\s+)?account(?:'s)?\b|\baccount's\b|\bfrom this account\b/i],
-  ['customer.id', /\b(?:this|the|that|same)\s+(?:same\s+)?customer\b|\bcustomer's\b|\b(?:their|they|them)\b/i],
+  ['customer.id', /\b(?:this|the|that|same)\s+(?:same\s+)?customer\b|\bcustomer's\b|\b(?:their|they)\b/i],
 ];
 
 const DEFAULT_KEY = {
@@ -49,10 +49,10 @@ const FIELD_CUES = [
   [/payee'?s? bank|bank of the payee|payee bank/i, 'event.counterparty.bank'],
   [/payee'?s? name|name of the payee/i, 'event.counterparty.name'],
   [/payee'?s? account|payee account|account of the payee/i, 'event.counterparty.account_id'],
-  [/merchant'?s? (?:identifier|id)\b|merchant id|identifier of the merchant|the merchant is\b/i, 'event.merchant.id'],
   [/merchant'?s? category|merchant category|category of the merchant|merchant sells/i, 'event.merchant.category'],
   [/merchant'?s? country|merchant country|country of the merchant/i, 'event.merchant.country'],
-  [/card (?:identifier|id|number)\b|identifier of the card|card used is|which card/i, 'event.card_id'],
+  [/merchant'?s? (?:identifier|id)\b|merchant id|identifier of the merchant|\bmerchant\b/i, 'event.merchant.id'],
+  [/card (?:identifier|id|number)\b|identifier of the card|card used|which card/i, 'event.card_id'],
   [/\bagent\b/i, 'event.agent_id'],
   [/kind of bill|bill category|type of bill|biller category|what kind of bill/i, 'event.biller_category'],
   [/entry mode|how the card was used/i, 'event.entry_mode'],
@@ -178,7 +178,7 @@ function findFeature(d) {
       if ((f.agg === 'distinct' || f.agg === 'last') && f.of !== d.of) continue;
       if (f.agg !== 'minutes' && f.agg !== 'last' && (f.window ?? null) !== d.window) continue;
       const key = d.key ?? DEFAULT_KEY[[...d.types][0]];
-      if (f.key !== key && !(f.agg === 'last' && d.key === null)) continue;
+      if (f.key !== key && f.agg !== 'last') continue;
       return name;
     }
   }
