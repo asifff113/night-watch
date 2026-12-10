@@ -5,7 +5,9 @@ Team RUET_AHS, RUET CSE Fest 2K27 AI Hackathon (Byte City), Mission 01.
 
 Night Watch is a real-time fraud-rule API for a fictional bank. It reads the bank's fraud rules written in plain English, keeps the balances and history of each simulated night, and answers every event with one decision: approve, hold or decline.
 
-**Live URL:** https://night-watch-ruet-ahs.onrender.com (the base URL; `GET https://night-watch-ruet-ahs.onrender.com/health` and `POST https://night-watch-ruet-ahs.onrender.com/decide`)
+**Open in your browser:** [Live API health check](https://night-watch-ruet-ahs.onrender.com/health). A healthy response is `{"status":"ok"}`.
+
+**Base URL for API clients and the submission form:** `https://night-watch-ruet-ahs.onrender.com`. The API serves `GET /health` and `POST /decide`. Opening the base URL alone returns `404 NOT_FOUND` by design.
 
 **Handover and submission checklist:** [docs/HANDOVER.md](docs/HANDOVER.md).
 

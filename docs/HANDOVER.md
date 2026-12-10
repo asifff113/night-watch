@@ -4,7 +4,7 @@ Team RUET_AHS · Byte City AI Hackathon · Mission 01
 
 - [GitHub repository](https://github.com/asifff113/night-watch) · start on `main`.
 - [Verified deployment tag](https://github.com/asifff113/night-watch/tree/submission) · commit `f4265caab529c6b662ad332223259a8d2ffdd085`.
-- [Live API health check](https://night-watch-ruet-ahs.onrender.com/health) · base URL for the form is `https://night-watch-ruet-ahs.onrender.com`.
+- [Open the live health check in a browser](https://night-watch-ruet-ahs.onrender.com/health) · base URL for the form is `https://night-watch-ruet-ahs.onrender.com`.
 - [Submission form](https://docs.google.com/forms/d/e/1FAIpQLSedM6xNr6XkC3lNcCoXlHx9XqOdeyBBOaUbdXGGo4gqprLf5g/viewform).
 - All times are Bangladesh time. Team target is **9:00 PM on 10 Dec 2026**. The form locks at **10:00 PM**.
 
@@ -50,7 +50,7 @@ python grader/play.py --url $live --night0
 python grader/play.py --url $live --nights 20 --seed 1
 ```
 
-Expect HTTP 200 and body `{"status":"ok"}`. The header should match the commit printed for `refs/tags/submission^{}`. Night Watch stores active nights in memory. A redeploy clears that state.
+Expect HTTP 200 and body `{"status":"ok"}` at `/health`. The base URL alone returns `404 NOT_FOUND` because the API has two routes, `GET /health` and `POST /decide`. The health header should match the commit printed for `refs/tags/submission^{}`. Night Watch stores active nights in memory. A redeploy clears that state.
 
 ## Submission and freeze
 
